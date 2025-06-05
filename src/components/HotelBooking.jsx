@@ -6,6 +6,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import AddIcon from '@mui/icons-material/Add';
+import PersonIcon from '@mui/icons-material/Person';
 const apiUrl=import.meta.env.VITE_API_URL;
 
 // Country and city data
@@ -38,7 +40,9 @@ function HotelBooking() {
   const [mealPlan, setMealPlan] = useState('EP');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [remarks, setRemarks] = useState('');
-  
+  const [customername,setCustomerName] = useState('');
+  const [printprice,setPrintPrice] = useState(0);
+  const [sellingPrice,setSellingPrice] = useState(0);
   // Update city options when country changes
   useEffect(() => {
     if (bookingType === 'International' && selectedCountry) {
@@ -109,7 +113,26 @@ function HotelBooking() {
       }
     }
   };
+  const [rooms, setRooms] = useState([
+    { adults: 2, cwb: 0, cnb: 0, infants: 0 }
+  ]);
+
+  const handleGuestChange = (roomIndex, type, value) => {
+    const newRooms = [...rooms];
+    newRooms[roomIndex][type] = Math.max(0, parseInt(value) || 0);
+    setRooms(newRooms);
+  };
+
+  const addRoom = () => {
+    setRooms([...rooms, { adults: 2, cwb: 0, cnb: 0, infants: 0 }]);
+  };
   
+  const getTotalPassengers = () => {
+    return rooms.reduce((total, room) => {
+      return total + room.adults + room.cwb + room.cnb + room.infants;
+    }, 0);
+  };
+
   return (
     <Container sx={{ p: 3,  mx: 'auto',  }}>
        <Paper elevation={3} sx={{ p: 4 }}>
@@ -118,6 +141,16 @@ function HotelBooking() {
         </Typography>
 
         {/* Booking Type */}
+        <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Name"
+              placeholder="Enter Customer name"
+              margin="normal"
+              value={customername}
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </Grid>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
@@ -245,7 +278,7 @@ function HotelBooking() {
         <Typography variant="subtitle1" sx={{ mt: 2 }}>
           Number of Guests
         </Typography>
-        <Grid container spacing={2}>
+        {/* <Grid container spacing={2}>
           {['Adults', 'Children', 'Infants'].map((label, index) => (
             <Grid item xs={4} key={index}>
               <TextField
@@ -262,10 +295,127 @@ function HotelBooking() {
               />
             </Grid>
           ))}
-        </Grid>
+        </Grid> */}
+         {rooms.map((room, roomIndex) => (
+          <Box key={roomIndex} sx={{ mb: 2 }}>
+            <Typography variant="subtitle1" sx={{ mb: 1 }}>
+              Room {roomIndex + 1}
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={3}>
+                <FormControl fullWidth>
+                  <InputLabel>Adult/s</InputLabel>
+                  <Select
+                    value={room.adults}
+                    label="Adult/s"
+                    onChange={(e) => handleGuestChange(roomIndex, 'adults', e.target.value)}
+                  >
+                    {[...Array(10)].map((_, i) => (
+                      <MenuItem key={i} value={i + 1}>{i + 1}</MenuItem>
+                    ))}
+                  </Select>
+                  <Typography variant="caption" color="textSecondary">
+                    + 12 yrs
+                  </Typography>
+                </FormControl>
+              </Grid>
+              <Grid item xs={3}>
+                <FormControl fullWidth>
+                  <InputLabel>CWB</InputLabel>
+                  <Select
+                    value={room.cwb}
+                    label="CWB"
+                    onChange={(e) => handleGuestChange(roomIndex, 'cwb', e.target.value)}
+                  >
+                    {[...Array(11)].map((_, i) => (
+                      <MenuItem key={i} value={i}>{i}</MenuItem>
+                    ))}
+                  </Select>
+                  <Typography variant="caption" color="textSecondary">
+                    {'< 12 yrs'}
+                  </Typography>
+                </FormControl>
+              </Grid>
+              <Grid item xs={3}>
+                <FormControl fullWidth>
+                  <InputLabel>CNB</InputLabel>
+                  <Select
+                    value={room.cnb}
+                    label="CNB"
+                    onChange={(e) => handleGuestChange(roomIndex, 'cnb', e.target.value)}
+                  >
+                    {[...Array(11)].map((_, i) => (
+                      <MenuItem key={i} value={i}>{i}</MenuItem>
+                    ))}
+                  </Select>
+                  <Typography variant="caption" color="textSecondary">
+                    {'< 12 yrs'}
+                  </Typography>
+                </FormControl>
+              </Grid>
+              <Grid item xs={3}>
+                <FormControl fullWidth>
+                  <InputLabel>Infant/s</InputLabel>
+                  <Select
+                    value={room.infants}
+                    label="Infant/s"
+                    onChange={(e) => handleGuestChange(roomIndex, 'infants', e.target.value)}
+                  >
+                    {[...Array(11)].map((_, i) => (
+                      <MenuItem key={i} value={i}>{i}</MenuItem>
+                    ))}
+                  </Select>
+                  <Typography variant="caption" color="textSecondary">
+                    {'< 2 yrs'}
+                  </Typography>
+                </FormControl>
+              </Grid>
+            </Grid>
+          </Box>
+        ))}
 
+<Box sx={{ display: 'flex', justifyContent: "flex-start", alignItems: 'center', mt: 2, mb: 3, }}>
+          <Button
+            variant="outlined"
+            onClick={addRoom}
+            startIcon={<AddIcon />}
+            sx={{ mr: 2 }}
+          >
+            Add Another Room
+          </Button> 
+          <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }}>
+            <PersonIcon sx={{ mr: 1 }} />
+            Total Passengers: {getTotalPassengers()}
+          </Typography>
+        </Box>
+       
         {/* Additional Details */}
         <Grid container spacing={2}>
+          
+        <Grid item xs={6}>
+          <TextField
+            fullWidth
+            label="Print Price"
+            type="number"
+           value={printprice}
+            onChange={(e) => setPrintPrice(e.target.value)}
+            InputProps={{
+              startAdornment: <Typography>₹</Typography>
+            }}
+          />
+        </Grid>
+        <Grid item xs={6}>
+          <TextField
+            fullWidth
+            label="Selling Price"
+            type="number"
+            value={sellingPrice}
+            onChange={(e) => setSellingPrice(e.target.value)}
+            InputProps={{
+              startAdornment: <Typography>₹</Typography>
+            }}
+          />
+        </Grid>
   <Grid item xs={12} md={6}>
     <TextField
       fullWidth

@@ -6,9 +6,13 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import AddIcon from '@mui/icons-material/Add';
 const apiUrl=import.meta.env.VITE_API_URL;
 const FlightBookingForm = () => {
   const [tripType, setTripType] = useState('Single');
+  const [fromCity, setFromCity] = useState('');
+  const [toCity, setToCity] = useState('');
+ 
   const [departureDate, setDepartureDate] = useState(null);
   const [returnDate, setReturnDate] = useState(null);
   const [segment1Date, setSegment1Date] = useState(null);
@@ -20,8 +24,20 @@ const FlightBookingForm = () => {
   const [infants, setInfants] = useState(0);
   const [childrenAge, setChildrenAge] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [customername,setCustomerName] = useState('');
   const [bookingStatus, setBookingStatus] = useState('Pending');
+  const [cityPairs, setCityPairs] = useState([{ from: '', to: '' }]);
 
+  const addCityPair = () => {
+    const lastPair = cityPairs[cityPairs.length - 1];
+    setCityPairs([...cityPairs, { from: lastPair.to, to: '' }]);
+  };
+
+  const handleCityChange = (index, field, value) => {
+    const newCityPairs = [...cityPairs];
+    newCityPairs[index][field] = value;
+    setCityPairs(newCityPairs);
+  };
   const handleSubmit = async () => {
     try {
       const bookingData = {
@@ -39,6 +55,7 @@ const FlightBookingForm = () => {
           childrenAge
         },
         mobileNumber,
+        customername,
         bookingStatus,
         remarks: document.querySelector('[name="remarks"]')?.value || ''
       };
@@ -113,6 +130,19 @@ const FlightBookingForm = () => {
         <Typography variant="h6" gutterBottom>
           Flight Booking Form
         </Typography>
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            label="Name"
+            placeholder="Enter Customer name"
+            margin="normal"
+            value={customername}
+            onChange={(e) => setCustomerName(e.target.value)}
+          />
+        </Grid>
+
+      
+     
 
         {/* Trip Type and Fare Type */}
         <Grid container spacing={4}>
@@ -145,6 +175,45 @@ const FlightBookingForm = () => {
             </FormControl>
           </Grid>
         </Grid>
+        
+         
+
+        {cityPairs.map((pair, index) => (
+          <Grid container spacing={2} key={index} sx={{ mt: index > 0 ? 2 : 0 }}>
+            <Grid item xs={6}>
+              <TextField
+                fullWidth
+                label={`From ${index + 1}`}
+                placeholder="Enter departure city"
+                margin="normal"
+                value={pair.from}
+                onChange={(e) => handleCityChange(index, 'from', e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={6}>
+              <TextField
+                fullWidth
+                label={`To ${index + 1}`}
+                placeholder="Enter destination city"
+                margin="normal"
+                value={pair.to}
+                onChange={(e) => handleCityChange(index, 'to', e.target.value)}
+              />
+            </Grid>
+          </Grid>
+        ))}
+
+        {/* Add City Button for Multicity */}
+        {tripType === 'Multicity' && cityPairs[cityPairs.length - 1].to && (
+          <Button
+            variant="outlined"
+            onClick={addCityPair}
+            sx={{ mt: 2 }}
+            startIcon={<AddIcon />}
+          >
+            Add City
+          </Button>
+        )}
 
         {/* Date Pickers */}
         <LocalizationProvider dateAdapter={AdapterDayjs}>

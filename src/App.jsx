@@ -16,6 +16,8 @@ import { AuthProvider } from './context/AuthContext';
 import NotFound from './pages/NotFoundPage';
 import Unauthorized from './pages/UnAuth';
 import FormTable from './components/admin/FormTable';
+import UserManagement from './components/admin/UserManagement';
+import MyQuery from './components/MyQuery';
 // Create ProtectedRoute component
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -41,11 +43,7 @@ function App() {
           <Route path="/401" element={<Unauthorized />} />
           
           {/* Admin Routes */}
-          <Route path="/admin" element={
-          
-              <AdminLayout />
-          
-          }>
+          <Route path="/admin" element={<AdminLayout />}>
             <Route index element={  <ProtectedRoute><WelcomeDashboard /></ProtectedRoute>} />
             <Route path="flight" element={
               <ProtectedRoute><FlightBookingForm />
@@ -62,15 +60,13 @@ function App() {
             element={
               <ProtectedRoute><FormTable />
                 </ProtectedRoute>} />
+            <Route path="users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
+            <Route path="myquery" element={<ProtectedRoute><MyQuery /></ProtectedRoute>} />
           </Route>
 
           {/* Super Admin Routes */}
-          <Route path="/superadmin" element={
-            // <ProtectedRoute>
-            <AdminLayout />
-            // </ProtectedRoute>
-          }>
-              <Route index element={  <ProtectedRoute><WelcomeDashboard /></ProtectedRoute>} />
+          <Route path="/superadmin" element={<AdminLayout />}>
+            <Route index element={  <ProtectedRoute><WelcomeDashboard /></ProtectedRoute>} />
             <Route path="flight" element={
               <ProtectedRoute><FlightBookingForm />
                 </ProtectedRoute>} />
@@ -86,6 +82,8 @@ function App() {
             element={
               <ProtectedRoute><FormTable />
                 </ProtectedRoute>} />
+            <Route path="users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
+            <Route path="myquery" element={<ProtectedRoute><MyQuery /></ProtectedRoute>} />
           </Route>
 
           {/* Anchor Routes */}
@@ -110,6 +108,7 @@ function App() {
             element={
               <ProtectedRoute><FormTable />
                 </ProtectedRoute>} />
+                <Route path="myquery" element={<ProtectedRoute><MyQuery /></ProtectedRoute>} />
           </Route>
           <Route path="*" element={<NotFound />} />
           

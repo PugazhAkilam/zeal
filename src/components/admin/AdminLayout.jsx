@@ -20,6 +20,7 @@ const drawerWidth = 240;
 import TableChartIcon from '@mui/icons-material/TableChart';
 import { useTheme } from '../../theme/ThemeContext';
 import { ClockIcon } from '@mui/x-date-pickers';
+import { PeopleOutline } from '@mui/icons-material';
 const apiUrl=import.meta.env.VITE_API_URL;
 const AdminLayout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -33,6 +34,7 @@ const AdminLayout = () => {
   const { user, loading } = useAuth(); // Get loading state from useAuth
 
   const getMenuItems = () => {
+    // Add to menuItems array in getMenuItems function
     if (user?.userType === 1) {
       return [
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/superadmin' },
@@ -40,7 +42,9 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
-        { text: 'Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+        { text: 'User Management', icon: <PeopleOutline />, path: '/superadmin/users' },
       ];
     } else if (user?.userType === 2) {
       return [
@@ -49,7 +53,9 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/admin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/admin/visa' },
-        { text: 'Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+        { text: 'User Management', icon: <PeopleOutline />, path: '/admin/users' },
       ];
     } else if (user?.userType === 3) {
       return [
@@ -58,7 +64,9 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
-        { text: 'Table', icon: <TableChartIcon />, path: '/admin/table' },
+      
+        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
       ];
     }
     return []; // Return empty array if no user type matches

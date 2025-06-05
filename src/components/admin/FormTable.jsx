@@ -5,15 +5,67 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
+import Swal from 'sweetalert2';
 const apiUrl=import.meta.env.VITE_API_URL;
 const FormTable = () => {
   const [bookingType, setBookingType] = useState('all');
+  const [queryByUserCode,setQueryByUserCode]=useState('');
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [hasInProcessQuery, setHasInProcessQuery] = useState(false);
 
+  console.log("hasg",hasInProcessQuery);
+  
+  console.log("ds",queryByUserCode,rows);
+  
+  const handleAddToQuery = async (rowData) => {
+    try {
+      let tableName = '';
+      if (rowData.SourceType === 'Visa') {
+        tableName = 'VisaProcess';
+      } else if (rowData.SourceType === 'Flight') {
+        tableName = 'FlightBookings';
+      } else if (rowData.SourceType === 'Hotel') {
+        tableName = 'HotelBookings';
+      } else if (rowData.SourceType === 'TravelPackage') {
+        tableName = 'TravelPackageBookings';
+      }
+  
+      const response = await axios.put(
+        `${apiUrl}/bookings/query-status`,
+        {
+          tableName,
+          bookingId: rowData.BookingId,
+          queryStatus: 'In-Process'
+        },
+        {
+          withCredentials: true
+        }
+      );
+  
+      if (response.data.success) {
+        console.log('Query status updated successfully');
+        // Optionally refresh data
+      }
+    } catch (error) {
+      console.error('Error updating query status:', error);
+  
+      const msg = error.response?.data?.message || 'Something went wrong';
+  
+      // ✅ SweetAlert2 error message
+      Swal.fire({
+        icon: 'error',
+        title: 'Update Failed',
+        text: msg,
+        confirmButtonColor: '#d33'
+      });
+    }
+  };
+  
+  
 const getColumnsForSourceType = (sourceType) => {
   // Common Columns
 const indexColumn = {
@@ -22,6 +74,31 @@ const indexColumn = {
   width: 100,
   renderCell: (params) => rows.indexOf(params.row) + 1
 };
+const addToQueryColumn = {
+  field: 'addToQuery',
+  headerName: 'Add to Pick',
+  width: 150,
+  sortable: false,
+  filterable: false,
+  renderCell: (params) => (
+    <button
+      style={{
+        padding: '6px 12px',
+        backgroundColor: '#1976d2',
+        color: 'white',
+        border: 'none',
+        borderRadius: '4px',
+        //  cursor: hasInProcessQuery ? 'not-allowed' : 'pointer'
+        cursor: 'pointer'
+      }}
+     // disabled={hasInProcessQuery}
+      onClick={() => handleAddToQuery(params.row)}
+    >
+      Add to Query
+    </button>
+  )
+};
+
 
 const sourceTypeColumn = {
   field: 'SourceType',
@@ -305,6 +382,7 @@ const TravelDate = {
 }
   const commonColumns = [
     indexColumn,
+    addToQueryColumn,
     userCodeColumn,
     sourceTypeColumn,
     mobileColumn,
@@ -340,25 +418,25 @@ const TravelDate = {
 
   switch (sourceType) {
     case 'flight':
-      return [ indexColumn,userCodeColumn, sourceTypeColumn , mobileColumn,tripTypeColumn, fareTypeColumn,   bookingStatusColumn,adultsColumn,
+      return [ indexColumn,addToQueryColumn,userCodeColumn, sourceTypeColumn , mobileColumn,tripTypeColumn, fareTypeColumn,   bookingStatusColumn,adultsColumn,
         childrenColumn,
         infantsColumn,
         childrenAgesColumn,DepartureDate,ReturnDate,Segment1Date,Segment2DateColumn,Segment3DateColumn,createdOnColumn,remarksColumn];
 
     case 'hotel':
-      return [ indexColumn,userCodeColumn, sourceTypeColumn , mobileColumn,packageTypeColumn,countriesColumn, cityColumn, bookingStatusColumn,hotelNameColumn, hotelRatingColumn,adultsColumn,
+      return [ indexColumn,addToQueryColumn,userCodeColumn, sourceTypeColumn , mobileColumn,packageTypeColumn,countriesColumn, cityColumn, bookingStatusColumn,hotelNameColumn, hotelRatingColumn,adultsColumn,
         childrenColumn,
         infantsColumn,
         childrenAgesColumn,budgetColumn,checkInDateColumn,checkOutDateColumn,mealplanColumn,createdOnColumn,remarksColumn];
 
     case 'travelpackage':
-      return [ indexColumn,userCodeColumn, sourceTypeColumn , mobileColumn,packageTypeColumn, travelCountriesColumn, cityColumn,adultsColumn,
+      return [ indexColumn,addToQueryColumn,userCodeColumn, sourceTypeColumn , mobileColumn,packageTypeColumn, travelCountriesColumn, cityColumn,adultsColumn,
         childrenColumn,
         infantsColumn,hotelRatingColumn,
         childrenAgesColumn,budgetColumn,checkInDateColumn,checkOutDateColumn,mealplanColumn, bookingStatusColumn,createdOnColumn,remarksColumn];
 
     case 'visa':
-      return [indexColumn,userCodeColumn, sourceTypeColumn , mobileColumn, visaCountriesColumn, visaTypeColumn,bookingStatusColumn,TravelDate,,adultsColumn,
+      return [indexColumn,addToQueryColumn,userCodeColumn, sourceTypeColumn , mobileColumn, visaCountriesColumn, visaTypeColumn,bookingStatusColumn,TravelDate,,adultsColumn,
         childrenColumn,
         infantsColumn,
         childrenAgesColumn,createdOnColumn,remarksColumn];
@@ -367,27 +445,44 @@ const TravelDate = {
       return commonColumns;
   }
 };
+const fetchBookings = async () => {
+  try {
+    setLoading(true);
+    const response = await axios.get(`${apiUrl}/bookings`, {
+      params: {
+        sourceType: bookingType === 'all' ? undefined : bookingType,
+        startDate: startDate?.toISOString(),
+        endDate: endDate?.toISOString(),
+        search: searchQuery
+      },
+      withCredentials: true
+    });
 
-  const fetchBookings = async () => {
-    try {
-      setLoading(true);
-      const response = await axios.get(`${apiUrl}/bookings`, {
-        params: {
-          sourceType: bookingType === 'all' ? undefined : bookingType,
-          startDate: startDate?.toISOString(),
-          endDate: endDate?.toISOString(),
-          search: searchQuery
-        },
-        withCredentials: true
-      });
+    const bookings = response.data.data;
+    const userCodeFromAPI = response.data.queryByUserCode;
 
-      setRows(response.data.data);
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setRows(bookings);
+    setQueryByUserCode(userCodeFromAPI);
+
+    // Use the value directly from the API response, not from state
+    const hasInProcess = bookings.some(
+      booking => booking.queryStatus === 'In-Process' && booking.queryByUserCode === userCodeFromAPI
+    );
+
+    console.log('Checking values:', {
+      userCodeFromAPI,
+      bookingUserCodes: bookings.map(b => b.queryByUserCode),
+      hasInProcess
+    });
+
+    setHasInProcessQuery(hasInProcess);
+  } catch (error) {
+    console.error('Error fetching bookings:', error);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     fetchBookings();

@@ -32,7 +32,7 @@ function VisaPocess() {
   const [mobileNumber, setMobileNumber] = useState('');
   const [visaStatus, setVisaStatus] = useState('');
   const [remarks, setRemarks] = useState('');
-
+  const [customername,setCustomerName] = useState('');
   const countryOptions = [
     'USA', 'UK', 'Canada', 'Australia', 'UAE', 'Germany', 'France',  'Japan'
   ];
@@ -110,7 +110,16 @@ function VisaPocess() {
           Visa Processing Form
         </Typography>
         
-     
+        <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Name"
+              placeholder="Enter Customer name"
+              margin="normal"
+              value={customername}
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </Grid>
           <Grid container spacing={3}>
             {/* Countries Selection */}
             <Grid item xs={12}>

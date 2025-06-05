@@ -46,7 +46,7 @@ function TravelPackage() {
   const [mealPlan, setMealPlan] = useState('EP'); // default value
   const [bookingStatus, setBookingStatus] = useState('Pending'); // default value
   const [remarks, setRemarks] = useState('');
-  
+  const [customername,setCustomerName] = useState('');
   useEffect(() => {
     if (packageType === 'Domestic') {
       setSelectedCountries([]);
@@ -119,7 +119,16 @@ function TravelPackage() {
         <Typography variant="h6" gutterBottom>
           Travel Package Booking Form
         </Typography>
-
+        <Grid item xs={12}>
+            <TextField
+              fullWidth
+              label="Name"
+              placeholder="Enter Customer name"
+              margin="normal"
+              value={customername}
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </Grid>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
