@@ -6,6 +6,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { getStatusesByBookingType } from '../service/status';
 const apiUrl=import.meta.env.VITE_API_URL;
 
 const countryData = {
@@ -47,6 +48,24 @@ function TravelPackage() {
   const [bookingStatus, setBookingStatus] = useState('Pending'); // default value
   const [remarks, setRemarks] = useState('');
   const [customername,setCustomerName] = useState('');
+  const [statusOptions, setStatusOptions] = useState([]);
+
+  useEffect(() => {
+    const fetchStatusOptions = async () => {
+      try {
+        const response = await getStatusesByBookingType(4);
+        if (response.success && response.data) {
+          setStatusOptions(response.data);
+          setBookingStatus(response.data[0].Stat_Desc);
+        }
+      } catch (error) {
+        console.error('Error fetching status options:', error);
+        toast.error('Failed to load booking status options');
+      }
+    };
+    
+    fetchStatusOptions();
+  }, []);
   useEffect(() => {
     if (packageType === 'Domestic') {
       setSelectedCountries([]);
@@ -326,17 +345,26 @@ function TravelPackage() {
           <Grid item xs={12} md={6}>
             <FormControl fullWidth margin="normal">
               <InputLabel >Booking Status</InputLabel>
-              <Select
-                defaultValue="Pending"
-                value={bookingStatus}
-                onChange={(e) => setBookingStatus(e.target.value)}
-                label="Booking Status"
-               
-              >
-                <MenuItem value="Pending">Pending</MenuItem>
-                <MenuItem value="InProgress">In Progress</MenuItem>
-                <MenuItem value="Completed">Completed</MenuItem>
-              </Select>
+              <Select 
+        value={bookingStatus}
+        onChange={(e) => setBookingStatus(e.target.value)}
+        label="Booking Status"
+      >
+        {statusOptions.length > 0 ? (
+          statusOptions.map((status) => (
+            <MenuItem key={status.Id} value={status.Stat_Desc}>
+              {status.Stat_Desc}
+            </MenuItem>
+          ))
+        ) : (
+          // Fallback to hardcoded values if API fails
+          [
+            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+            <MenuItem key="completed" value="Completed">Completed</MenuItem>
+          ]
+        )}
+      </Select>
             </FormControl>
           </Grid>
 

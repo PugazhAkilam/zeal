@@ -21,7 +21,7 @@ export const useBooking = () => {
       }
       // Assuming you have a backend API to fetch booking data
         
-      const response = await axios.get(`${apiUrl}/bookings`, {
+      const response = await axios.get(`${apiUrl}/bookings/all`, {
         withCredentials: true
       });
       

@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 const apiUrl=import.meta.env.VITE_API_URL;
+import { getAllStatuses ,getStatusesByBookingType} from '../service/status';
 const FlightBookingForm = () => {
   const [tripType, setTripType] = useState('Single');
   const [fromCity, setFromCity] = useState('');
@@ -26,12 +27,15 @@ const FlightBookingForm = () => {
   const [mobileNumber, setMobileNumber] = useState('');
   const [customername,setCustomerName] = useState('');
   const [bookingStatus, setBookingStatus] = useState('Pending');
+  const [statusOptions, setStatusOptions] = useState([]);
   const [cityPairs, setCityPairs] = useState([{ from: '', to: '' }]);
 
   const addCityPair = () => {
     const lastPair = cityPairs[cityPairs.length - 1];
     setCityPairs([...cityPairs, { from: lastPair.to, to: '' }]);
   };
+  console.log("render");
+  
 
   const handleCityChange = (index, field, value) => {
     const newCityPairs = [...cityPairs];
@@ -114,6 +118,31 @@ const FlightBookingForm = () => {
   };
 
   
+  // Add this state at the top with your other state variables
+  const [hasLoaded, setHasLoaded] = useState(false);
+  
+  // ... existing code ...
+  
+  useEffect(() => {
+    const fetchStatusOptions = async () => {
+      // Skip if already loaded
+      if (hasLoaded) return;
+      
+      try {
+        const response = await getStatusesByBookingType(2);
+        if (response.success && response.data) {
+          setStatusOptions(response.data);
+          setBookingStatus(response.data[0].Stat_Desc);
+          setHasLoaded(true); // Mark as loaded
+        }
+      } catch (error) {
+        console.error('Error fetching status options:', error);
+        toast.error('Failed to load booking status options');
+      }
+    };
+    
+    fetchStatusOptions();
+  }, [hasLoaded]); // Add hasLoaded to dependencies
 
   const datePickerProps = {
     slotProps: {
@@ -314,18 +343,29 @@ const FlightBookingForm = () => {
             />
           </Grid>
           <Grid item xs={4}>
-            <FormControl fullWidth margin="normal">
-              <InputLabel>Booking Status</InputLabel>
-              <Select 
-                value={bookingStatus}
-                onChange={(e) => setBookingStatus(e.target.value)}
-                label="Booking Status"
-              >
-                <MenuItem value="Pending">Pending</MenuItem>
-                <MenuItem value="InProgress">InProgress</MenuItem>
-                <MenuItem value="Completed">Completed</MenuItem>
-              </Select>
-            </FormControl>
+          <FormControl fullWidth margin="normal">
+      <InputLabel>Booking Status</InputLabel>
+      <Select 
+        value={bookingStatus}
+        onChange={(e) => setBookingStatus(e.target.value)}
+        label="Booking Status"
+      >
+        {statusOptions.length > 0 ? (
+          statusOptions.map((status) => (
+            <MenuItem key={status.Id} value={status.Stat_Desc}>
+              {status.Stat_Desc}
+            </MenuItem>
+          ))
+        ) : (
+          // Fallback to hardcoded values if API fails
+          [
+            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+            <MenuItem key="completed" value="Completed">Completed</MenuItem>
+          ]
+        )}
+      </Select>
+    </FormControl>
           </Grid>
         </Grid>
 

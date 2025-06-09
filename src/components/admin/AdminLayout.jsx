@@ -42,7 +42,7 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
-        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <PeopleOutline />, path: '/superadmin/users' },
       ];
@@ -53,7 +53,7 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/admin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/admin/visa' },
-        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <PeopleOutline />, path: '/admin/users' },
       ];
@@ -65,7 +65,7 @@ const AdminLayout = () => {
         { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
       
-        { text: 'My Table', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
       ];
     }
@@ -268,7 +268,7 @@ const AdminLayout = () => {
           flexGrow: 1,
           p: 3,
           width: { sm: `calc(100% - ${drawerWidth}px)` },
-          mt: 8,
+          mt: 4,
           display: 'flex',
           flexDirection: 'column',
           minHeight: '80vh',

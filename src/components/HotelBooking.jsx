@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 import PersonIcon from '@mui/icons-material/Person';
+import { getStatusesByBookingType } from '../service/status';
 const apiUrl=import.meta.env.VITE_API_URL;
 
 // Country and city data
@@ -43,6 +44,25 @@ function HotelBooking() {
   const [customername,setCustomerName] = useState('');
   const [printprice,setPrintPrice] = useState(0);
   const [sellingPrice,setSellingPrice] = useState(0);
+  const [statusOptions, setStatusOptions] = useState([]);
+
+  useEffect(() => {
+    const fetchStatusOptions = async () => {
+      try {
+        const response = await getStatusesByBookingType(3);
+        if (response.success && response.data) {
+          setStatusOptions(response.data);
+          setBookingStatus(response.data[0].Stat_Desc);
+        }
+      } catch (error) {
+        console.error('Error fetching status options:', error);
+        toast.error('Failed to load booking status options');
+      }
+    };
+    
+    fetchStatusOptions();
+  }, []);
+
   // Update city options when country changes
   useEffect(() => {
     if (bookingType === 'International' && selectedCountry) {
@@ -54,6 +74,8 @@ function HotelBooking() {
       setSelectedCity(indianCities[0]);
     }
   }, [selectedCountry, bookingType]);
+
+  
 
   const handleSubmit = async () => {
     const payload = {
@@ -460,14 +482,25 @@ function HotelBooking() {
   <Grid item xs={12} sm={6}>
     <FormControl fullWidth margin="normal">
       <InputLabel>Booking Status</InputLabel>
-      <Select
+      <Select 
         value={bookingStatus}
         onChange={(e) => setBookingStatus(e.target.value)}
         label="Booking Status"
       >
-        <MenuItem value="Pending">Pending</MenuItem>
-        <MenuItem value="Confirmed">Confirmed</MenuItem>
-        <MenuItem value="Cancelled">Cancelled</MenuItem>
+        {statusOptions.length > 0 ? (
+          statusOptions.map((status) => (
+            <MenuItem key={status.Id} value={status.Stat_Desc}>
+              {status.Stat_Desc}
+            </MenuItem>
+          ))
+        ) : (
+          // Fallback to hardcoded values if API fails
+          [
+            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+            <MenuItem key="completed" value="Completed">Completed</MenuItem>
+          ]
+        )}
       </Select>
     </FormControl>
   </Grid>

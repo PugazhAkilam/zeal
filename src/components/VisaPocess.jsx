@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Box, 
   Typography, 
@@ -20,6 +20,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { getStatusesByBookingType } from '../service/status';
 const apiUrl=import.meta.env.VITE_API_URL;
 function VisaPocess() {
   const [countries, setCountries] = useState([]);
@@ -33,6 +34,7 @@ function VisaPocess() {
   const [visaStatus, setVisaStatus] = useState('');
   const [remarks, setRemarks] = useState('');
   const [customername,setCustomerName] = useState('');
+  const [bookingStatus, setBookingStatus] = useState('Pending');
   const countryOptions = [
     'USA', 'UK', 'Canada', 'Australia', 'UAE', 'Germany', 'France',  'Japan'
   ];
@@ -44,6 +46,24 @@ function VisaPocess() {
   const visaStatusOptions = [
     'Pending', 'Approved', 'Rejected', 'In Process', 'On Hold'
   ];
+  const [statusOptions, setStatusOptions] = useState([]);
+
+  useEffect(() => {
+    const fetchStatusOptions = async () => {
+      try {
+        const response = await getStatusesByBookingType(5);
+        if (response.success && response.data) {
+          setStatusOptions(response.data);
+          setBookingStatus(response.data[0].Stat_Desc);
+        }
+      } catch (error) {
+        console.error('Error fetching status options:', error);
+        toast.error('Failed to load booking status options');
+      }
+    };
+    
+    fetchStatusOptions();
+  }, []);
 
   const handleCountryChange = (event) => {
     const { target: { value } } = event;
@@ -246,18 +266,26 @@ function VisaPocess() {
             <Grid item xs={12}>
               <FormControl fullWidth>
                 <InputLabel id="visa-status-label">Visa Status</InputLabel>
-                <Select
-                  labelId="visa-status-label"
-                  value={visaStatus}
-                  onChange={(e) => setVisaStatus(e.target.value)}
-                  label="Visa Status"
-                >
-                  {visaStatusOptions.map((status) => (
-                    <MenuItem key={status} value={status}>
-                      {status}
-                    </MenuItem>
-                  ))}
-                </Select>
+                <Select 
+        value={bookingStatus}
+        onChange={(e) => setBookingStatus(e.target.value)}
+        label="Booking Status"
+      >
+        {statusOptions.length > 0 ? (
+          statusOptions.map((status) => (
+            <MenuItem key={status.Id} value={status.Stat_Desc}>
+              {status.Stat_Desc}
+            </MenuItem>
+          ))
+        ) : (
+          // Fallback to hardcoded values if API fails
+          [
+            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+            <MenuItem key="completed" value="Completed">Completed</MenuItem>
+          ]
+        )}
+      </Select>
               </FormControl>
             </Grid>
 
