@@ -6,7 +6,12 @@ import Swal from 'sweetalert2';
 // Import custom components and services
 import FilterControls from '../Table/FilterControls';
 import { getColumnsForSourceType } from '../Table/tableColumns';
-import { fetchBookings, fetchMyBookings, updateQueryStatus } from '../../service/bookingService';
+import { fetchBookings, fetchMyBookings, updateQueryStatus ,fetchFlightBookingCities,fetchHotelBookingRooms} from '../../service/bookingService';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Button from '@mui/material/Button';
 
 const FormTable = () => {
   const [activeTab, setActiveTab] = useState(0); // 0 for All Bookings, 1 for My Bookings
@@ -18,10 +23,15 @@ const FormTable = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [hasInProcessQuery, setHasInProcessQuery] = useState(false);
-  
+  const [dialogOpen, setDialogOpen] = useState(false);
+const [flightCities, setFlightCities] = useState([]);
+const [selectedBookingId, setSelectedBookingId] = useState(null);
+const [hotelRooms, setHotelRooms] = useState([]);
+const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
+
   const handleAddToQuery = async (rowData) => {
     try {
-      const response = await updateQueryStatus(rowData, 'In-Process');
+      const response = await updateQueryStatus(rowData, 'IN PROGRESS');
       
       if (response.data.success) {
         console.log('Query status updated successfully');
@@ -41,7 +51,47 @@ const FormTable = () => {
       });
     }
   };
+   console.log('flightCities:', flightCities);
+   
+   const handleOpenDialogBox = async (rowData) => {
+    try {
+      console.log('Opening dialog box for row:', rowData);
   
+      setSelectedBookingId(rowData.BookingId);
+  
+      if (rowData.SourceType === 'Flight') {
+        setDialogType('Flight');
+        const response = await fetchFlightBookingCities(rowData.BookingId);
+        if (Array.isArray(response.data)) {
+          setFlightCities(response.data);
+        } else {
+          setFlightCities([]);
+        }
+      } else if (rowData.SourceType === 'Hotel') {
+        setDialogType('Hotel');
+        const response = await fetchHotelBookingRooms(rowData.BookingId);
+        if (Array.isArray(response.data)) {
+          setHotelRooms(response.data);
+        } else {
+          setHotelRooms([]);
+        }
+      } else {
+        setDialogType('');
+        setFlightCities([]);
+        setHotelRooms([]);
+      }
+  
+      setDialogOpen(true);
+    } catch (error) {
+      console.error('Error fetching booking details:', error);
+      setFlightCities([]);
+      setHotelRooms([]);
+      setDialogOpen(true); // Open anyway to show error/empty
+    }
+  };
+  
+  
+
   const fetchBookingsData = async () => {
     try {
       setLoading(true);
@@ -123,7 +173,7 @@ const FormTable = () => {
 
         <DataGrid
           rows={rows}
-          columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery, hasInProcessQuery)}
+          columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery,handleOpenDialogBox, hasInProcessQuery)}
           pageSize={10}
           rowsPerPageOptions={[10, 25, 50]}
           autoHeight
@@ -147,6 +197,53 @@ const FormTable = () => {
           }}
         />
       </Stack>
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
+  <DialogTitle>
+    {dialogType === 'Flight' && `Flight Cities - Booking #${selectedBookingId}`}
+    {dialogType === 'Hotel' && `Hotel Rooms - Booking #${selectedBookingId}`}
+  </DialogTitle>
+  <DialogContent>
+    {dialogType === 'Flight' && (
+      <>
+        {flightCities.length > 0 ? (
+          <ul>
+            {flightCities.map((city, index) => (
+              <li key={city.CityId || index}>
+                {city.CityOrder}. {city.FromCity} → {city.ToCity}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No Flight Cities Found</p>
+        )}
+      </>
+    )}
+
+    {dialogType === 'Hotel' && (
+      <>
+        {hotelRooms.length > 0 ? (
+          <ul>
+            {hotelRooms.map((room, index) => (
+              <li key={room.RoomId || index}>
+                Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No Hotel Rooms Found</p>
+        )}
+      </>
+    )}
+  </DialogContent>
+  <DialogActions>
+    <Button onClick={() => setDialogOpen(false)} color="primary" variant="contained">
+      Close
+    </Button>
+  </DialogActions>
+</Dialog>
+
+
+
     </Box>
   );
 };

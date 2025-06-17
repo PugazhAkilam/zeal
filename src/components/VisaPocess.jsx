@@ -21,6 +21,8 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { getStatusesByBookingType } from '../service/status';
+import { useLocation, useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
 function VisaPocess() {
   const [countries, setCountries] = useState([]);
@@ -47,7 +49,11 @@ function VisaPocess() {
     'Pending', 'Approved', 'Rejected', 'In Process', 'On Hold'
   ];
   const [statusOptions, setStatusOptions] = useState([]);
-
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isEditing, setIsEditing] = useState(false);
+  const [bookingId, setBookingId] = useState(null);
+  
   useEffect(() => {
     const fetchStatusOptions = async () => {
       try {
@@ -69,58 +75,110 @@ function VisaPocess() {
     const { target: { value } } = event;
     setCountries(typeof value === 'string' ? value.split(',') : value);
   };
-
-  const handleSubmit = async (event) => {
-      event.preventDefault();
-      const countrie = countries.join(", "); 
-      
-      const formData = {
-        countrie,
-        visaType,
-        travelDate: travelDate?.format('YYYY-MM-DD'),
-        adults,
-        children,
-        infants,
-        childrenAges,
-        mobileNumber,
-        visaStatus,
-        remarks
-      };
+  // ... existing code ...
   
-      try {
-        const response = await axios.post(`${apiUrl}/visa/bookings`, formData, {
+  // Check if we're in edit mode and populate form fields
+  useEffect(() => {
+    if (location.state && location.state.bookingData && location.state.isEditing) {
+      const bookingData = location.state.bookingData;
+      setIsEditing(true);
+      setBookingId(bookingData.BookingId);
+       
+      console.log("bookingData",bookingData);
+        
+      // Set form fields based on booking data
+      if (bookingData.Countries || bookingData.countries) {
+        const countriesArray = (bookingData.Countries || bookingData.countries || '').split(', ');
+        setCountries(countriesArray.filter(country => country.trim() !== ''));
+      }
+      
+      setVisaType(bookingData.VisaType || bookingData.visa_type || '');
+      
+      // Handle travel date with dayjs
+      if (bookingData.TravelDate || bookingData.travel_date) {
+        setTravelDate(dayjs(bookingData.TravelDate || bookingData.travel_date));
+      }
+      
+      setAdults(bookingData.Adults || bookingData.adults || 1);
+      setChildren(bookingData.Children || bookingData.children || 0);
+      setInfants(bookingData.Infants || bookingData.infants || 0);
+      setChildrenAges(bookingData.ChildrenAges || bookingData.children_ages || '');
+      setMobileNumber(bookingData.MobileNumber || bookingData.mobile_number || '');
+      setVisaStatus(bookingData.VisaStatus || bookingData.visa_status || '');
+      setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
+      setRemarks(bookingData.Remarks || bookingData.remarks || '');
+      setCustomerName(bookingData.CustomerName || bookingData.customer_name || '');
+    }
+  }, [location]);
+   
+  const handleSubmit = async (event) => {
+    if (event) event.preventDefault();
+    const countrie = countries.join(", "); 
+    
+    const formData = {
+      countrie,
+      visaType,
+      travelDate: travelDate?.format('YYYY-MM-DD'),
+      adults,
+      children,
+      infants,
+      childrenAges,
+      mobileNumber,
+      visaStatus:  bookingStatus,
+  
+      remarks,
+      customer_name: customername
+    };
+
+    try {
+      let response;
+      
+      if (isEditing && bookingId) {
+        // Update existing booking
+        response = await axios.put(`${apiUrl}/visa/bookings/${bookingId}`, formData, {
           withCredentials: true
         });
-  
-        if (response.data.success) {
-          // Reset form fields
-          setCountries([]);
-          setVisaType('');
-          setTravelDate(null);
-          setAdults(1);
-          setChildren(0);
-          setInfants(0);
-          setChildrenAges('');
-          setMobileNumber('');
-          setVisaStatus('');
-          setRemarks('');
-  
-          // Show success message
-          toast.success('Visa booking created successfully!');
-        }
-      } catch (error) {
-        console.error('Error submitting visa booking:', error);
-        // Show validation errors if any
-        if (error.response?.data?.errors) {
-          const errorMessages = error.response.data.errors
-            .map(err => err.msg)
-            .join('\n');
-            toast.error(`Validation errors:\n${errorMessages}`);
-        } else {
-          toast.error('Failed to book visa. Please try again.');
-        }
+        toast.success('Visa booking updated successfully!');
+        
+        // Navigate back to previous page
+        const returnPath = sessionStorage.getItem('returnToLocation') || '/';
+        navigate(returnPath);
+        return;
+      } else {
+        // Create new booking
+        response = await axios.post(`${apiUrl}/visa/bookings`, formData, {
+          withCredentials: true
+        });
+        toast.success('Visa booking created successfully!');
       }
-    };
+
+      if (response.data.success) {
+        // Reset form fields
+        setCountries([]);
+        setVisaType('');
+        setTravelDate(null);
+        setAdults(1);
+        setChildren(0);
+        setInfants(0);
+        setChildrenAges('');
+        setMobileNumber('');
+        setVisaStatus('');
+        setRemarks('');
+        setCustomerName('');
+      }
+    } catch (error) {
+      console.error('Error submitting visa booking:', error);
+      // Show validation errors if any
+      if (error.response?.data?.errors) {
+        const errorMessages = error.response.data.errors
+          .map(err => err.msg)
+          .join('\n');
+          toast.error(`Validation errors:\n${errorMessages}`);
+      } else {
+        toast.error('Failed to book visa. Please try again.');
+      }
+    }
+  };
   
 
   return (
@@ -310,8 +368,8 @@ function VisaPocess() {
     </Button>
   </Grid>
   <Grid item>
-    <Button variant="contained" color="success"onClick={handleSubmit}>
-      Book Hotel
+    <Button variant="contained" color="success" onClick={handleSubmit}>
+      {isEditing ? 'Update Visa Booking' : 'Book Visa'}
     </Button>
   </Grid>
 </Grid>

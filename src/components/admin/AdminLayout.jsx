@@ -56,6 +56,7 @@ const AdminLayout = () => {
         { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <PeopleOutline />, path: '/admin/users' },
+        { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
       ];
     } else if (user?.userType === 3) {
       return [
@@ -64,7 +65,7 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
-      
+        { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
         { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
       ];

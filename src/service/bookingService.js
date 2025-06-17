@@ -58,3 +58,16 @@ export const updateQueryStatus = async (rowData, queryStatus) => {
     }
   );
 };
+
+export const fetchFlightBookingCities = async (bookingId) => {
+  return await axios.get(`${apiUrl}/status/flight-booking-cities/${bookingId}`,{
+    withCredentials: true
+  });
+};
+
+export const fetchHotelBookingRooms = async (bookingId) => {
+  return await axios.get(`${apiUrl}/status/hotel-booking-rooms/${bookingId}`,{
+    withCredentials: true
+  });
+};
+

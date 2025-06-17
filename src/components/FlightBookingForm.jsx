@@ -9,26 +9,67 @@ import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 const apiUrl=import.meta.env.VITE_API_URL;
 import { getAllStatuses ,getStatusesByBookingType} from '../service/status';
+// Add this import at the top
+import dayjs from 'dayjs';
+
+// Add these imports at the top
+import { useLocation, useNavigate } from 'react-router-dom';
+
 const FlightBookingForm = () => {
-  const [tripType, setTripType] = useState('Single');
-  const [fromCity, setFromCity] = useState('');
-  const [toCity, setToCity] = useState('');
- 
-  const [departureDate, setDepartureDate] = useState(null);
-  const [returnDate, setReturnDate] = useState(null);
-  const [segment1Date, setSegment1Date] = useState(null);
-  const [segment2Date, setSegment2Date] = useState(null);
-  const [segment3Date, setSegment3Date] = useState(null);
- const [fareType, setFareType] = useState('Normal');
-  const [adults, setAdults] = useState(1);
-  const [children, setChildren] = useState(0);
-  const [infants, setInfants] = useState(0);
-  const [childrenAge, setChildrenAge] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
-  const [customername,setCustomerName] = useState('');
-  const [bookingStatus, setBookingStatus] = useState('Pending');
+  // Add these at the top of the component
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { bookingData, isEditing } = location.state || { bookingData: null, isEditing: false };
+    
+     console.log("bookingData",bookingData);
+     
+  // Convert string dates to dayjs objects
+  const convertToDate = (dateString) => {
+    if (!dateString) return null;
+    return dayjs(dateString);
+  };
+  
+  // Modify your state initializations to use the passed data if available
+  const [tripType, setTripType] = useState(bookingData?.tripType || 'Single');
+  const [fareType, setFareType] = useState(bookingData?.fareType || 'Normal');
+  const [departureDate, setDepartureDate] = useState(convertToDate(bookingData?.departureDate));
+  const [returnDate, setReturnDate] = useState(convertToDate(bookingData?.returnDate));
+  const [segment1Date, setSegment1Date] = useState(convertToDate(bookingData?.segment1Date));
+  const [segment2Date, setSegment2Date] = useState(convertToDate(bookingData?.segment2Date));
+  const [segment3Date, setSegment3Date] = useState(convertToDate(bookingData?.segment3Date));
+  const [adults, setAdults] = useState(bookingData?.adults || 1);
+  const [children, setChildren] = useState(bookingData?.children || 0);
+  const [infants, setInfants] = useState(bookingData?.infants || 0);
+  const [childrenAge, setChildrenAge] = useState(bookingData?.childrenAges || '');
+  const [mobileNumber, setMobileNumber] = useState(bookingData?.mobileNumber || '');
+  const [customername, setCustomerName] = useState(bookingData?.customername || '');
+  const [bookingStatus, setBookingStatus] = useState(bookingData?.bookingStatus || 'Pending');
+    // Add this with your other useState declarations (around line 40-45)
+    const [remarks, setRemarks] = useState(bookingData?.remarks || '');
   const [statusOptions, setStatusOptions] = useState([]);
   const [cityPairs, setCityPairs] = useState([{ from: '', to: '' }]);
+  useEffect(() => {
+    if (bookingData && bookingData.CityNames) {
+      try {
+        // Parse the CityNames string if it's a string
+        const cityNamesData = typeof bookingData.CityNames === 'string' 
+          ? JSON.parse(bookingData.CityNames) 
+          : bookingData.CityNames;
+          
+        if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
+          // Transform the data to match the cityPairs format
+          const formattedCityPairs = cityNamesData.map(city => ({
+            from: city.FromCity,
+            to: city.ToCity
+          }));
+          
+          setCityPairs(formattedCityPairs);
+        }
+      } catch (error) {
+        console.error('Error parsing city pairs data:', error);
+      }
+    }
+  }, [bookingData]);
 
   const addCityPair = () => {
     const lastPair = cityPairs[cityPairs.length - 1];
@@ -36,7 +77,38 @@ const FlightBookingForm = () => {
   };
   console.log("render");
   
-
+  const handleCancel = () => {
+    // Check if we came from another page (like MyQuery)
+    const returnPath = sessionStorage.getItem('returnToLocation');
+    
+    if (returnPath) {
+      // If we have a return path, navigate back to it
+      navigate(returnPath);
+    } else {
+      // Otherwise, just reset the form
+      setTripType('Single');
+      setFareType('Normal');
+      setDepartureDate(null);
+      setReturnDate(null);
+      setSegment1Date(null);
+      setSegment2Date(null);
+      setSegment3Date(null);
+      setAdults(1);
+      setChildren(0);
+      setInfants(0);
+      setChildrenAge('');
+      setMobileNumber('');
+      setCustomerName('');
+      setBookingStatus('Pending');
+      
+      // Reset remarks field
+      const remarksField = document.querySelector('[name="remarks"]');
+      if (remarksField) remarksField.value = '';
+      
+      // Optionally, you could navigate to a different page
+      // navigate('/');
+    }
+  };
   const handleCityChange = (index, field, value) => {
     const newCityPairs = [...cityPairs];
     newCityPairs[index][field] = value;
@@ -44,7 +116,7 @@ const FlightBookingForm = () => {
   };
   const handleSubmit = async () => {
     try {
-      const bookingData = {
+      const formData = {
         tripType,
         fareType,
         departureDate,
@@ -61,46 +133,51 @@ const FlightBookingForm = () => {
         mobileNumber,
         customername,
         bookingStatus,
-        remarks: document.querySelector('[name="remarks"]')?.value || ''
+        remarks: remarks, // Use the 
+        cityPairs  
       };
 
-      // In the handleSubmit function:
-      try {
-        const response = await axios.post(`${apiUrl}/flight/bookings`, bookingData, {
+      let response;
+      
+      if (isEditing && bookingData) {
+        // Update existing booking
+        response = await axios.put(`${apiUrl}/flight/bookings/${bookingData.id}`, formData, {
           withCredentials: true
         });
+      } else {
+        // Create new booking
+        response = await axios.post(`${apiUrl}/flight/bookings`, formData, {
+          withCredentials: true
+        });
+      }
+      
+      if (response.data.success) {
+        // Reset form fields or handle success
+        setTripType('Single');
+        setFareType('Normal');
+        setDepartureDate(null);
+        setReturnDate(null);
+        setSegment1Date(null);
+        setSegment2Date(null);
+        setSegment3Date(null);
+        setAdults(0);
+        setChildren(0);
+        setInfants(0);
+        setChildrenAge('');
+        setMobileNumber('');
+        setBookingStatus('Pending');
+        // Reset remarks field
+            // ... other state resets
+            setRemarks(''); // Reset remarks using the state setter
+            // Remove the DOM manipulation code for remarks
         
-        if (response.data.success) {
-          // Reset form fields to default values after successful submission
-          setTripType('Single');
-          setFareType('Normal');
-          setDepartureDate(null);
-          setReturnDate(null);
-          setSegment1Date(null);
-          setSegment2Date(null);
-          setSegment3Date(null);
-          setAdults(0);
-          setChildren(0);
-          setInfants(0);
-          setChildrenAge('');
-          setMobileNumber('');
-          setBookingStatus('Pending');
-          // Reset remarks field
-          const remarksField = document.querySelector('[name="remarks"]');
-          if (remarksField) remarksField.value = '';
-          
-          // Show success message
-          toast.success('Booking created successfully!');
-        }
-      } catch (error) {
-        console.error('Error creating booking:', error);
-        if (error.response?.data?.errors) {
-          const errorMessages = error.response.data.errors
-            .map(err => err.msg)
-            .join('\n');
-          toast.error(`Validation errors:\n${errorMessages}`);
-        } else {
-          toast.error('An error occurred while creating the booking');
+        // Show success message
+        toast.success(isEditing ? 'Booking updated successfully!' : 'Booking created successfully!');
+        
+        // If we're editing, return to the previous page
+        if (isEditing) {
+          const returnPath = sessionStorage.getItem('returnToLocation') || '/my-query';
+          navigate(returnPath);
         }
       }
     } catch (error) {
@@ -120,8 +197,6 @@ const FlightBookingForm = () => {
   
   // Add this state at the top with your other state variables
   const [hasLoaded, setHasLoaded] = useState(false);
-  
-  // ... existing code ...
   
   useEffect(() => {
     const fetchStatusOptions = async () => {
@@ -378,24 +453,22 @@ const FlightBookingForm = () => {
           multiline
           rows={3}
           margin="normal"
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
         />
-
-        {/* Buttons */}
+        {/* Update Buttons */}
         <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
           <Grid item>
-            <Button variant="contained" color="error">
+            <Button variant="contained" color="error" onClick={handleCancel}>
               Cancel
             </Button>
           </Grid>
           <Grid item>
             <Button variant="contained" color="success" onClick={handleSubmit}>
-              Book Flight
+              {isEditing ? 'Update Booking' : 'Book Flight'}
             </Button>
           </Grid>
         </Grid>
-
-        {/* Booking History */}
-        
       </Paper>
     </Container>
   );

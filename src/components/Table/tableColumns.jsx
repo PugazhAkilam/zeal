@@ -1,3 +1,5 @@
+import RoomIcon from '@mui/icons-material/Room';
+
 // Common utility function for date formatting
 const formatDate = (value) => {
     if (!value) return '';
@@ -15,7 +17,7 @@ const formatDate = (value) => {
   };
   
   // Common Columns
-  export const createCommonColumns = (rows, handleAddToQuery, hasInProcessQuery) => {
+  export const createCommonColumns = (rows, handleAddToQuery,hasInProcessQuery) => {
     return {
       indexColumn: {
         field: 'index',
@@ -49,6 +51,12 @@ const formatDate = (value) => {
         field: 'SourceType',
         headerName: 'Booking Type',
         width: 130
+      },
+      customername:{
+        field: 'customername',
+        headerName: 'Customer Name',
+        width: 150,
+        renderCell: (params) => displayWithFallback(params.value)
       },
       mobileColumn: {
         field: 'MobileNumber',
@@ -124,7 +132,7 @@ const formatDate = (value) => {
   });
   
   // Flight specific columns
-  export const createFlightColumns = () => ({
+  export const createFlightColumns = (handleOpenDialogBox) => ({
     tripTypeColumn: {
       field: 'TripType',
       headerName: 'Trip Type',
@@ -135,6 +143,25 @@ const formatDate = (value) => {
       headerName: 'Fare Type',
       width: 130
     },
+    fromToAddressColumn: {
+      field: 'fromToAddress',
+      headerName: 'From-To Address',
+      width: 150,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => (
+        <div
+          style={{
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+          onClick={() => handleOpenDialogBox(params.row)}
+        >
+          <span role="img" aria-label="address" style={{ fontSize: '1.2rem' }}>📍</span>
+        </div>
+      )},
     departureDate: createDateColumn('DepartureDate', 'Departure Date'),
     returnDate: createDateColumn('ReturnDate', 'Return Date'),
     segment1Date: createDateColumn('Segment1Date', 'Segment 1 Date'),
@@ -143,7 +170,7 @@ const formatDate = (value) => {
   });
   
   // Hotel specific columns
-  export const createHotelColumns = () => ({
+  export const createHotelColumns = (handleOpenDialogBox) => ({
     countriesColumn: {
       field: 'Countries',
       headerName: 'Country',
@@ -166,6 +193,28 @@ const formatDate = (value) => {
       field: 'HotelName',
       headerName: 'Hotel Name',
       width: 150
+    },
+    rooms : {
+      field: 'fromToAddress',
+      headerName: 'From-To Address',
+      width: 150,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => (
+        <div
+          style={{
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '4px',
+          }}
+          onClick={() => handleOpenDialogBox(params.row)}
+        >
+          <RoomIcon style={{ fontSize: '1.2rem', color: '#1976d2' }} />
+          <span style={{ fontSize: '1rem' }}>Room</span>
+        </div>
+      ),
     },
     hotelRatingColumn: {
       field: 'HotelRating',
@@ -208,10 +257,10 @@ const formatDate = (value) => {
   });
   
   // Column group generator
-  export const getColumnsForSourceType = (sourceType, rows, handleAddToQuery, hasInProcessQuery) => {
+  export const getColumnsForSourceType = (sourceType, rows, handleAddToQuery, handleOpenDialogBox,hasInProcessQuery) => {
     const common = createCommonColumns(rows, handleAddToQuery, hasInProcessQuery);
-    const flight = createFlightColumns();
-    const hotel = createHotelColumns();
+    const flight = createFlightColumns(handleOpenDialogBox);
+    const hotel = createHotelColumns(handleOpenDialogBox);
     const travel = createTravelPackageColumns();
     const visa = createVisaColumns();
     
@@ -220,6 +269,7 @@ const formatDate = (value) => {
       common.addToQueryColumn,
       common.userCodeColumn,
       common.sourceTypeColumn,
+      common.customername,
       common.mobileColumn,
       common.bookingStatusColumn,
       common.budgetColumn,
@@ -237,9 +287,12 @@ const formatDate = (value) => {
           common.indexColumn,
           common.addToQueryColumn,
           common.userCodeColumn,
+        
           common.sourceTypeColumn,
+          common.customername,
           common.mobileColumn,
           flight.tripTypeColumn,
+          flight.fromToAddressColumn, // Add this line to include the new column
           flight.fareTypeColumn,
           common.bookingStatusColumn,
           common.adultsColumn,
@@ -261,12 +314,14 @@ const formatDate = (value) => {
           common.addToQueryColumn,
           common.userCodeColumn,
           common.sourceTypeColumn,
+          common.customername,
           common.mobileColumn,
           travel.packageTypeColumn,
           hotel.countriesColumn,
           hotel.cityColumn,
           common.bookingStatusColumn,
           hotel.hotelNameColumn,
+          hotel.rooms,
           hotel.hotelRatingColumn,
           common.adultsColumn,
           common.childrenColumn,
@@ -286,6 +341,7 @@ const formatDate = (value) => {
           common.addToQueryColumn,
           common.userCodeColumn,
           common.sourceTypeColumn,
+          common.customername,
           common.mobileColumn,
           travel.packageTypeColumn,
           travel.travelCountriesColumn,
@@ -310,6 +366,7 @@ const formatDate = (value) => {
           common.addToQueryColumn,
           common.userCodeColumn,
           common.sourceTypeColumn,
+          common.customername,
           common.mobileColumn,
           visa.visaCountriesColumn,
           visa.visaTypeColumn,

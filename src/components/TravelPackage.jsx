@@ -8,7 +8,10 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { getStatusesByBookingType } from '../service/status';
 const apiUrl=import.meta.env.VITE_API_URL;
-
+// ... existing code ...
+import { useLocation, useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
+// ... existing code ...
 const countryData = {
   USA: ['New York', 'Los Angeles', 'Chicago', 'Miami', 'Las Vegas'],
   UK: ['London', 'Manchester', 'Birmingham', 'Edinburgh', 'Glasgow'],
@@ -49,7 +52,11 @@ function TravelPackage() {
   const [remarks, setRemarks] = useState('');
   const [customername,setCustomerName] = useState('');
   const [statusOptions, setStatusOptions] = useState([]);
-
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isEditing, setIsEditing] = useState(false);
+  const [bookingId, setBookingId] = useState(null);
+  
   useEffect(() => {
     const fetchStatusOptions = async () => {
       try {
@@ -72,32 +79,98 @@ function TravelPackage() {
       setSelectedCity('Delhi');
     }
   }, [packageType]);
+  console.log("this is work");
+  
+    // ... existing code ...
+  
+  // Check if we're in edit mode and populate form fields
+  useEffect(() => {
+    if (location.state && location.state.bookingData && location.state.isEditing) {
+      const bookingData = location.state.bookingData;
+      setIsEditing(true);
+      setBookingId(bookingData.BookingId);
+      console.log("bd",bookingData);
+      
+      // Set form fields based on booking data
+      setPackageType(bookingData.PackageType || bookingData.package_type || 'Domestic');
+      
+      if (bookingData.Countries || bookingData.countries) {
+        setSelectedCountries(bookingData.SelectedCountries || bookingData.selected_countries || []);
+      }
+      
+      setSelectedCity(bookingData.City || bookingData.city || 'Delhi');
+      
+      // Handle dates with dayjs
+      if (bookingData.CheckInDate || bookingData.check_in_date) {
+        setCheckInDate(dayjs(bookingData.CheckInDate || bookingData.check_in_date));
+      }
+      
+      if (bookingData.CheckOutDate || bookingData.check_out_date) {
+        setCheckOutDate(dayjs(bookingData.CheckOutDate || bookingData.check_out_date));
+      }
+      
+      setHotelName(bookingData.HotelName || bookingData.hotel_name || '');
+      setHotelRating(bookingData.HotelRating || bookingData.hotel_rating || 5);
+      setAdults(bookingData.Adults || bookingData.adults || 1);
+      setChildren(bookingData.Children || bookingData.children || 0);
+      setInfants(bookingData.Infants || bookingData.infants || 0);
+      setChildrenAges(bookingData.ChildrenAges || bookingData.children_ages || '');
+      setBudget(bookingData.Budget || bookingData.budget || '');
+      setMobile(bookingData.Mobile || bookingData.mobile || '');
+      setMealPlan(bookingData.MealPlan || bookingData.meal_plan || 'EP');
+      setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
+      setRemarks(bookingData.Remarks || bookingData.remarks || '');
+      setCustomerName(bookingData.CustomerName || bookingData.customer_name || '');
+    }
+  }, [location]);
   const handleSubmit = async () => {
     try {
       const payload = {
-        packageType,
+       packageType,
         selectedCountries: packageType === 'International' ? selectedCountries : ['India'],
-        selectedCity,
+        selectedCity: selectedCity,
         checkInDate: checkInDate?.format('YYYY-MM-DD'),
         checkOutDate: checkOutDate?.format('YYYY-MM-DD'),
-        hotelName,
+        hotelName: hotelName,
         hotelRating,
         adults,
         children,
         infants,
-        childrenAges: childrenAges,
+        childrenAges,
         budget,
         mobile,
-        mealPlan,
-        bookingStatus,
-        remarks
+         mealPlan,
+         bookingStatus,
+        remarks,
+        customer_name: customername
       };
   
-      const response = await axios.post(`${apiUrl}/travel-package/bookings`, payload, {
-        withCredentials: true
-      });
+      let response;
+      
+      if (isEditing && bookingId) {
+        console.log("api work");
+        
+        // Update existing booking
+        response = await axios.put(`${apiUrl}/travel-package/bookings/${bookingId}`, payload, {
+          withCredentials: true
+        });
+        toast.success('Travel package booking updated successfully!');
+      } else {
+        // Create new booking
+        response = await axios.post(`${apiUrl}/travel-package/bookings`, payload, {
+          withCredentials: true
+        });
+        toast.success('Travel package booked successfully!');
+      }
 
       if (response.data.success) {
+        // If we were editing, go back to the previous page
+        // if (isEditing) {
+        //   const returnPath = sessionStorage.getItem('returnToLocation') || '/';
+        //   navigate(returnPath);
+        //   return;
+        // }
+        
         // Reset all form fields to default values
         setPackageType('Domestic');
         setCheckInDate(null);
@@ -115,9 +188,7 @@ function TravelPackage() {
         setMealPlan('EP');
         setBookingStatus('Pending');
         setRemarks('');
-        
-        // Show success message
-        toast.success('Travel package booked successfully!');
+        setCustomerName('');
       }
     } catch (error) {
       console.error('Booking error:', error);
@@ -391,7 +462,7 @@ function TravelPackage() {
   </Grid>
   <Grid item>
     <Button variant="contained" color="success" onClick={handleSubmit}>
-      Book Travel
+      {isEditing ? 'Update Booking' : 'Book Travel'}
     </Button>
   </Grid>
 </Grid>

@@ -9,6 +9,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 import PersonIcon from '@mui/icons-material/Person';
 import { getStatusesByBookingType } from '../service/status';
+import { useLocation, useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
 
 // Country and city data
@@ -25,6 +27,11 @@ const countryData = {
 const indianCities = ['Delhi', 'Mumbai', 'Bangalore',  'Hyderabad'];
 
 function HotelBooking() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isEditing, setIsEditing] = useState(false);
+  const [bookingId, setBookingId] = useState(null);
+  
   const [checkInDate, setCheckInDate] = useState(null);
   const [checkOutDate, setCheckOutDate] = useState(null);
   const [bookingType, setBookingType] = useState('Domestic');
@@ -41,9 +48,9 @@ function HotelBooking() {
   const [mealPlan, setMealPlan] = useState('EP');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [remarks, setRemarks] = useState('');
-  const [customername,setCustomerName] = useState('');
-  const [printprice,setPrintPrice] = useState(0);
-  const [sellingPrice,setSellingPrice] = useState(0);
+  const [customername, setCustomerName] = useState('');
+  const [printprice, setPrintPrice] = useState(0);
+  const [sellingPrice, setSellingPrice] = useState(0);
   const [statusOptions, setStatusOptions] = useState([]);
 
   useEffect(() => {
@@ -77,6 +84,79 @@ function HotelBooking() {
 
   
 
+  // Check if we're in edit mode and populate form fields
+  useEffect(() => {
+    if (location.state && location.state.bookingData && location.state.isEditing) {
+      const bookingData = location.state.bookingData;
+      console.log('location.state.bookingData:', bookingData);
+      
+      setIsEditing(true);
+      setBookingId(bookingData.BookingId);
+      
+      // Set form fields based on booking data
+      setBookingType(bookingData.BookingType || bookingData.booking_type || 'Domestic');
+      setSelectedCountry(bookingData.Country || bookingData.country || '');
+      setSelectedCity(bookingData.City || bookingData.city || indianCities[0]);
+      
+      // Handle dates with dayjs
+      if (bookingData.CheckInDate || bookingData.check_in_date) {
+        setCheckInDate(dayjs(bookingData.CheckInDate || bookingData.check_in_date));
+      }
+      
+      if (bookingData.CheckOutDate || bookingData.check_out_date) {
+        setCheckOutDate(dayjs(bookingData.CheckOutDate || bookingData.check_out_date));
+      }
+      
+      setHotelName(bookingData.HotelName || bookingData.hotel_name || '');
+      setHotelStarRating(bookingData.HotelStarRating || bookingData.hotel_star_rating || 5);
+      setAdults(bookingData.Adults || bookingData.adults || 1);
+      setChildren(bookingData.Children || bookingData.children || 0);
+      setInfants(bookingData.Infants || bookingData.infants || 0);
+      setAgeOfChildren(bookingData.AgeOfChildren || bookingData.age_of_children || '');
+      setBudgetRange(bookingData.BudgetRange || bookingData.budget_range || '');
+      setMealPlan(bookingData.MealPlan || bookingData.meal_plan || 'EP');
+      setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
+      setRemarks(bookingData.Remarks || bookingData.remarks || '');
+      setSellingPrice(bookingData.SellingPrice || bookingData.selling_price || 0);
+      setPrintPrice(bookingData.PrintPrice || bookingData.print_price || 0);
+      setCustomerName(bookingData.CustomerName || bookingData.customername || '');
+      // Update rooms state if needed
+      // This is a simplified approach - you might need to adjust based on your data structure
+         // Update rooms state if needed
+         if (bookingData.RoomsJson) {
+          try {
+            // Parse the RoomsJson string if it's a string
+            const roomsData = typeof bookingData.RoomsJson === 'string' 
+              ? JSON.parse(bookingData.RoomsJson) 
+              : bookingData.RoomsJson;
+              
+            if (Array.isArray(roomsData) && roomsData.length > 0) {
+              // Transform the data to match the rooms state format
+              const formattedRooms = roomsData.map(room => ({
+                adults: room.Adults || 2,
+                cwb: room.CWB || 0,
+                cnb: room.CNB || 0,
+                infants: room.Infants || 0
+              }));
+              
+              setRooms(formattedRooms);
+            }
+          } catch (error) {
+            console.error('Error parsing rooms data:', error);
+            // Fallback to basic room setup if parsing fails
+            setRooms([{ 
+              adults: bookingData.Adults || bookingData.adults || 2, 
+              cwb: 0, 
+              cnb: bookingData.Children || bookingData.children || 0, 
+              infants: bookingData.Infants || bookingData.infants || 0 
+            }]);
+          }
+        }
+    }
+  }, [location]);
+  console.log("bookingId:", bookingId);
+  
+  // Modify handleSubmit to handle both create and update
   const handleSubmit = async () => {
     const payload = {
       booking_type: bookingType,
@@ -87,22 +167,46 @@ function HotelBooking() {
       hotel_name: hotelName,
       hotel_star_rating: parseInt(hotelStarRating),
       adults: parseInt(adults),
-      children:children,
+      children: children,
       infants: parseInt(infants),
       age_of_children: ageOfChildren,
       budget_range: budgetRange,
       meal_plan: mealPlan,
       booking_status: bookingStatus,
-      remarks: remarks
+      remarks: remarks,
+      customername: customername,  // added
+      printprice: parseFloat(printprice),  // added
+      sellingprice: parseFloat(sellingPrice),  // added
+      rooms: rooms  // send full rooms array
     };
+    
   
     try {
-      const response = await axios.post(`${apiUrl}/hotel/bookings`, payload, {
-        withCredentials: true
-      });
+      let response;
+      
+      if (isEditing && bookingId) {
+        // Update existing booking
+        response = await axios.put(`${apiUrl}/hotel/bookings/${bookingId}`, payload, {
+          withCredentials: true
+        });
+        toast.success('Hotel booking updated successfully!');
+      } else {
+        // Create new booking
+        response = await axios.post(`${apiUrl}/hotel/bookings`, payload, {
+          withCredentials: true
+        });
+        toast.success('Hotel booking created successfully!');
+      }
 
       if (response.data.success) {
-        // Reset all form fields to default values
+        // If we were editing, go back to the previous page
+        if (isEditing) {
+          const returnPath = sessionStorage.getItem('returnToLocation') || '/';
+          navigate(returnPath);
+          return;
+        }
+        
+        // Reset form fields for new booking
         setBookingType('Domestic');
         setSelectedCountry('');
         setSelectedCity(indianCities[0]);
@@ -118,12 +222,9 @@ function HotelBooking() {
         setMealPlan('EP');
         setBookingStatus('Pending');
         setRemarks('');
-        
-        // Show success message
-        toast.success('Hotel booking created successfully!');
       }
     } catch (error) {
-      console.error('Error booking hotel:', error);
+      console.error('Error with hotel booking:', error);
       // Show validation errors if any
       if (error.response?.data?.errors) {
         const errorMessages = error.response.data.errors
@@ -131,10 +232,11 @@ function HotelBooking() {
           .join('\n');
         toast.error(errorMessages);
       } else {
-        toast.error('Failed to book hotel. Please try again.');
+        toast.error(isEditing ? 'Failed to update hotel booking. Please try again.' : 'Failed to book hotel. Please try again.');
       }
     }
   };
+  
   const [rooms, setRooms] = useState([
     { adults: 2, cwb: 0, cnb: 0, infants: 0 }
   ]);
@@ -528,8 +630,8 @@ function HotelBooking() {
   </Grid>
   <Grid item>
   <Button variant="contained" color="success" onClick={handleSubmit}>
-  Book Hotel
-</Button>
+    {isEditing ? 'Update Booking' : 'Book Hotel'}
+  </Button>
 
   </Grid>
 </Grid>
