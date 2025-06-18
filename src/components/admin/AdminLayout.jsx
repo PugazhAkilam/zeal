@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, AppBar, Toolbar, IconButton, Typography, ListItemButton,Drawer, List, ListItem, ListItemIcon, ListItemText, useTheme as useMuiTheme, useMediaQuery, Menu, MenuItem, Avatar, Switch } from '@mui/material';
+import { Box, AppBar, Toolbar, IconButton, Typography, ListItemButton,Drawer, List, ListItem, ListItemIcon, ListItemText, useTheme as useMuiTheme, useMediaQuery, Menu, MenuItem, Avatar, Switch, Collapse } from '@mui/material';
 import Footer from '../../pages/Footer';
 import MenuIcon from '@mui/icons-material/Menu';
 import FlightIcon from '@mui/icons-material/Flight';
@@ -20,7 +20,7 @@ const drawerWidth = 240;
 import TableChartIcon from '@mui/icons-material/TableChart';
 import { useTheme } from '../../theme/ThemeContext';
 import { ClockIcon } from '@mui/x-date-pickers';
-import { PeopleOutline } from '@mui/icons-material';
+import { AirplanemodeActiveOutlined, AirplanemodeActiveSharp, ExpandLess, ExpandMore, PeopleOutline } from '@mui/icons-material';
 const apiUrl=import.meta.env.VITE_API_URL;
 const AdminLayout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -38,24 +38,42 @@ const AdminLayout = () => {
     if (user?.userType === 1) {
       return [
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/superadmin' },
-        { text: 'Flight', icon: <FlightIcon />, path: '/superadmin/flight' },
-        { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
-        { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
-        { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
-        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+        { 
+          text: 'Flight', 
+          icon: <FlightIcon />, 
+          path: '/superadmin/flight',
+          subMenu: [
+            { text: 'Flight', icon: <FlightIcon />, path: '/superadmin/flight' },
+            { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
+            { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
+            { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
+          ]
+        },
+        
+        { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <PeopleOutline />, path: '/superadmin/users' },
       ];
     } else if (user?.userType === 2) {
       return [
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/admin' },
-        { text: 'Flight', icon: <FlightIcon />, path: '/admin/flight' },
-        { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
+      
+        { 
+          text: 'Booking', 
+          icon: <FlightIcon />, 
+          path: '/superadmin/flight',
+          subMenu: [
+            { text: 'Flight', icon: <FlightIcon />, path: '/admin/flight' },
+            { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/admin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/admin/visa' },
-        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+          ]
+        },
+       
+        { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <PeopleOutline />, path: '/admin/users' },
+        { text: 'Anchor Reports', icon: <PeopleOutline />, path: '/admin/reports' },
         { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
       ];
     } else if (user?.userType === 3) {
@@ -66,8 +84,8 @@ const AdminLayout = () => {
         { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
         { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
-        { text: 'All Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+        { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
+        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
       ];
     }
     return []; // Return empty array if no user type matches
@@ -78,7 +96,15 @@ const AdminLayout = () => {
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
-
+  const [openSubMenu, setOpenSubMenu] = useState('');
+  const handleMenuClick = (item) => {
+    if (item.subMenu) {
+      setOpenSubMenu(openSubMenu === item.text ? '' : item.text);
+    } else {
+      navigate(item.path);
+      if (isMobile) setMobileOpen(false);
+    }
+  };
   const handleLogout = async () => {
     // Show confirmation dialog
     const result = await Swal.fire({
@@ -129,35 +155,54 @@ const AdminLayout = () => {
 <List
   sx={{ p: 0, m: 0, display: 'flex', flexDirection: 'column', height: '100%' }}
 >
-  <Box sx={{ flexGrow: 1 }}>
-    {menuItems.map((item) => (
-      <ListItem key={item.text} disablePadding sx={{ mt: 0 }}>
-        <ListItemButton
-          onClick={() => {
-            navigate(item.path);
-            if (isMobile) setMobileOpen(false);
-          }}
-          selected={location.pathname === item.path}
-          sx={{
-            mt: 0,
-            '&.Mui-selected': {
-              backgroundColor: '#1976d2',
-              color: '#fff',
-              '& .MuiListItemIcon-root': {
-                color: '#fff',
-              },
-            },
-            '&.Mui-selected:hover': {
-              backgroundColor: '#1565c0',
-            },
-          }}
-        >
-          <ListItemIcon>{item.icon}</ListItemIcon>
-          <ListItemText primary={item.text} />
-        </ListItemButton>
-      </ListItem>
-    ))}
-  </Box>
+<Box sx={{ flexGrow: 1 }}>
+          {menuItems.map((item) => (
+            <>
+              <ListItem key={item.text} disablePadding>
+                <ListItemButton
+                  onClick={() => handleMenuClick(item)}
+                  selected={location.pathname === item.path}
+                  sx={{
+                    '&.Mui-selected': {
+                      backgroundColor: '#1976d2',
+                      color: '#fff',
+                      '& .MuiListItemIcon-root': {
+                        color: '#fff',
+                      },
+                    },
+                    '&.Mui-selected:hover': {
+                      backgroundColor: '#1565c0',
+                    },
+                  }}
+                >
+                  <ListItemIcon>{item.icon}</ListItemIcon>
+                  <ListItemText primary={item.text} />
+                  {item.subMenu && (openSubMenu === item.text ? <ExpandLess /> : <ExpandMore />)}
+                </ListItemButton>
+              </ListItem>
+              {item.subMenu && (
+                <Collapse in={openSubMenu === item.text} timeout="auto" unmountOnExit>
+                  <List component="div" disablePadding>
+                    {item.subMenu.map((subItem) => (
+                      <ListItemButton
+                        key={subItem.text}
+                        sx={{ pl: 4 }}
+                        onClick={() => {
+                          navigate(subItem.path);
+                          if (isMobile) setMobileOpen(false);
+                        }}
+                        selected={location.pathname === subItem.path}
+                      >
+                        <ListItemIcon>{subItem.icon}</ListItemIcon>
+                        <ListItemText primary={subItem.text} />
+                      </ListItemButton>
+                    ))}
+                  </List>
+                </Collapse>
+              )}
+            </>
+          ))}
+        </Box>
 
   <Divider />
 

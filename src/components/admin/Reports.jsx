@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import {
   Box,
@@ -23,7 +24,7 @@ const AdminDashboard = () => {
   const [adminList, setAdminList] = useState([]);
   const [selectedAdmin, setSelectedAdmin] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
-  const [bookingStats, setBookingStats] = useState({ completed: 0, pending: 0 });
+  const [bookingStats, setBookingStats] = useState({ completed: 0, pending: 0,inProgress:0,onHold:0,Cancelled:0 });
   const [bookings, setBookings] = useState([]);
 
   useEffect(() => {
@@ -32,20 +33,28 @@ const AdminDashboard = () => {
   }, [selectedAdmin, selectedType]);
 
   const fetchAdmins = async () => {
-    const response = await axios.get(`${apiUrl}/bookings/admin`);
-    setAdminList(response.data);
+    const response = await axios.get(`${apiUrl}/auth/anchors`,{
+      withCredentials: true,
+    });
+    setAdminList(response.data.data);
   };
 
   const fetchBookings = async () => {
-    const response = await axios.get(`${apiUrl}/bookings/admin?admin=${selectedAdmin}&type=${selectedType}`);
+    const response = await axios.get(`${apiUrl}/bookings/admin?admin=${selectedAdmin}&type=${selectedType}`,{
+      withCredentials: true,
+    });
     const data = response.data;
     setBookings(data);
-
-    const completed = data.filter(b => b.status === 'Completed').length;
-    const pending = data.filter(b => b.status === 'Pending').length;
-    setBookingStats({ completed, pending });
+    
+    const completed = data.filter(b => b.bookingStatus === 'Completed' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="Confirmed" || b.Status==="COMPLETED" || b.visa_status==="Approved").length;
+    const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending').length;
+    const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS' || b.visa_status==="In Process"||b.Status==='IN PROGRESS').length;
+    const onHold = data.filter(b => b.bookingStatus === 'ON HOLD' || b.visa_status==="ON HOLD"||b.Status==='ON HOLD').length;
+    const Cancelled = data.filter(b => b.bookingStatus === 'CANCELLED' ||b.Status==='CANCELLED'|| b.visa_status==="Rejected").length;
+    setBookingStats({ completed, pending,inProgress,onHold,Cancelled  });
   };
-
+  console.log("bookings",bookings);
+  
   return (
     <Box p={3}>
       <Typography variant="h4" gutterBottom>
@@ -62,7 +71,7 @@ const AdminDashboard = () => {
           >
             <MenuItem value="all">All Admins</MenuItem>
             {adminList.map(admin => (
-              <MenuItem key={admin.id} value={admin.id}>{admin.name}</MenuItem>
+              <MenuItem key={admin.User_Id} value={admin.user_Code}>{admin.user_Name}</MenuItem>
             ))}
           </Select>
         </FormControl>
@@ -82,17 +91,10 @@ const AdminDashboard = () => {
           </Select>
         </FormControl>
       </Box>
-
+      <Typography variant="h6" gutterBottom>Total Bookings ( {bookingStats.pending+bookingStats.inProgress+bookingStats.onHold+bookingStats.completed+bookingStats.Cancelled})</Typography>
       <Grid container spacing={2}>
-        <Grid item xs={6} md={3}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6">Completed Bookings</Typography>
-              <Typography variant="h5" color="green">{bookingStats.completed}</Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        <Grid item xs={6} md={3}>
+      
+      <Grid item xs={6} md={2.4}>
           <Card>
             <CardContent>
               <Typography variant="h6">Pending Bookings</Typography>
@@ -100,6 +102,39 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         </Grid>
+        <Grid item xs={6} md={2.4}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6">In-Progress Bookings</Typography>
+              <Typography variant="h5" color="green">{bookingStats.inProgress}</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={6} md={2.4}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6">On-Hold Bookings</Typography>
+              <Typography variant="h5" color="green">{bookingStats.onHold}</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={6} md={2.4}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6">Completed Bookings</Typography>
+              <Typography variant="h5" color="green">{bookingStats.completed}</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        <Grid item xs={6} md={2.4}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6">Cancelled  Bookings</Typography>
+              <Typography variant="h5" color="green">{bookingStats.Cancelled}</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+        
       </Grid>
 
       <Box mt={4}>
@@ -112,6 +147,7 @@ const AdminDashboard = () => {
               <TableRow>
                 <TableCell>Booking ID</TableCell>
                 <TableCell>Customer</TableCell>
+                <TableCell>Mobile Number</TableCell>
                 <TableCell>Type</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Admin</TableCell>
@@ -119,10 +155,11 @@ const AdminDashboard = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {bookings.map((booking) => (
-                <TableRow key={booking.id}>
-                  <TableCell>{booking.id}</TableCell>
-                  <TableCell>{booking.customerName}</TableCell>
+              {bookings.map((booking,index) => (
+                <TableRow key={index}>
+                  <TableCell>{index+1}</TableCell>
+                  <TableCell>{booking.customername || booking.CustomerName || "null"}</TableCell>
+                  <TableCell>{booking.mobilenumber || booking.mobile_number || booking.mobileNumber}</TableCell>
                   <TableCell>{booking.type}</TableCell>
                   <TableCell>{booking.status}</TableCell>
                   <TableCell>{booking.adminName}</TableCell>

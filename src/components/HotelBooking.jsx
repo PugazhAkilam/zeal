@@ -52,6 +52,7 @@ function HotelBooking() {
   const [printprice, setPrintPrice] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
   const [statusOptions, setStatusOptions] = useState([]);
+  const [mobileNumber, setMobileNumber] = useState('');
 
   useEffect(() => {
     const fetchStatusOptions = async () => {
@@ -120,6 +121,7 @@ function HotelBooking() {
       setSellingPrice(bookingData.SellingPrice || bookingData.selling_price || 0);
       setPrintPrice(bookingData.PrintPrice || bookingData.print_price || 0);
       setCustomerName(bookingData.CustomerName || bookingData.customername || '');
+      setMobileNumber(bookingData.MobileNumber || bookingData.mobileNumber || '');
       // Update rooms state if needed
       // This is a simplified approach - you might need to adjust based on your data structure
          // Update rooms state if needed
@@ -177,7 +179,8 @@ function HotelBooking() {
       customername: customername,  // added
       printprice: parseFloat(printprice),  // added
       sellingprice: parseFloat(sellingPrice),  // added
-      rooms: rooms  // send full rooms array
+      rooms: rooms,  // send full rooms array
+      mobileNumber
     };
     
   
@@ -265,7 +268,8 @@ function HotelBooking() {
         </Typography>
 
         {/* Booking Type */}
-        <Grid item xs={12}>
+        <Grid container spacing={2}>
+        <Grid item xs={6}>
             <TextField
               fullWidth
               label="Name"
@@ -275,6 +279,18 @@ function HotelBooking() {
               onChange={(e) => setCustomerName(e.target.value)}
             />
           </Grid>
+          <Grid item xs={6}>
+            <TextField
+              fullWidth
+              label="Mobile Number"
+              placeholder="Enter mobile number"
+              margin="normal"
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+            />
+          </Grid>
+          </Grid>
+       
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">

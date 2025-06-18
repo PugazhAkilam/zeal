@@ -1,104 +1,86 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Rating } from 'primereact/rating';
 import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
 import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Stack from '@mui/material/Stack';
+import axios from 'axios';
+const apiurl=import.meta.env.VITE_API_URL;
+// const customers = [
+//   {
+//     id: 'CUST001',
+//     name: 'Sophia Clark',
+//    Bookings:"10",
+//     phone: '+1-555-123-4567',
+//     bookings: [
+//       { id: 'B001', date: '2024-06-01', type: 'Flight', amount: 5000, status: 'Confirmed' },
+//       { id: 'B002', date: '2024-06-03', type: 'Hotel', amount: 3000, status: 'Pending' }
+//     ],
+//     status: 'Active'
+//   },
+//   {
+//     id: 'CUST002',
+//     name: 'Ethan Bennett',
+//     Bookings:"10",
+//     phone: '+1-555-987-6543',
+//     bookings: [],
+//     status: 'Inactive'
+//   }
+// ];
 
-const products = [
-  {
-    id: 1,
-    name: 'Bamboo Watch',
-    image: 'https://primefaces.org/cdn/primereact/images/product/bamboo-watch.jpg',
-    price: 65,
-    category: 'Accessories',
-    rating: 5,
-    status: 'INSTOCK',
-    orders: [
-      { id: '1000-0', customer: 'David James', date: '2020-09-13', amount: 65, status: 'pending' },
-      { id: '1000-1', customer: 'Leon Rodrigues', date: '2020-05-14', amount: 130, status: 'delivered' },
-      { id: '1000-2', customer: 'Juan Alejandro', date: '2019-01-04', amount: 65, status: 'returned' },
-      { id: '1000-3', customer: 'Claire Morrow', date: '2020-09-13', amount: 195, status: 'cancelled' }
-    ]
-  },
-  {
-    id: 2,
-    name: 'Black Watch',
-    image: 'https://primefaces.org/cdn/primereact/images/product/black-watch.jpg',
-    price: 72,
-    category: 'Accessories',
-    rating: 4,
-    status: 'INSTOCK',
-    orders: []
-  },
-  {
-    id: 3,
-    name: 'Blue Band',
-    image: 'https://primefaces.org/cdn/primereact/images/product/blue-band.jpg',
-    price: 79,
-    category: 'Fitness',
-    rating: 3,
-    status: 'LOWSTOCK',
-    orders: []
-  }
-];
 
 const statusTemplate = (rowData) => {
-  const statusColors = {
-    INSTOCK: 'success',
-    LOWSTOCK: 'warning',
-    OUTOFSTOCK: 'danger'
-  };
-  return <Tag value={rowData.status} severity={statusColors[rowData.status]} />;
+  const severity = rowData.status === 'Active' ? 'success' : 'danger';
+  return <Tag value={rowData.status} severity={severity} style={{ margin: '4px 0' }} />;
 };
 
-const orderStatusTemplate = (rowData) => {
-  const statusColors = {
-    pending: 'warning',
-    delivered: 'success',
-    returned: 'info',
-    cancelled: 'danger'
-  };
-  return <Tag value={rowData.status} severity={statusColors[rowData.status]} />;
+const bookingStatusTemplate = (rowData) => {
+  const severity = rowData.status === 'Confirmed' ? 'success' : 'warning';
+  return <Tag value={rowData.status} severity={severity} style={{ margin: '4px 0' }} />;
 };
 
-const imageTemplate = (rowData) => (
-  <img src={rowData.image} alt={rowData.name} style={{ width: '50px' }} />
-);
+const rowExpansionTemplate = (data) => {
+  if (!data.bookings.length) return <Typography sx={{ m: 2, color: 'text.secondary' }}>No bookings available.</Typography>;
 
-const ratingTemplate = (rowData) => (
-  <Rating value={rowData.rating} readOnly cancel={false} />
-);
+  return (
+    <Box sx={{ p: 2, borderTop: '1px solid #ddd', backgroundColor: '#fafafa', borderRadius: 1 }}>
+      <Typography variant="h6" sx={{ mb: 2, color: 'primary.main' }}>
+        Bookings for {data.name}
+      </Typography>
+      <DataTable value={data.bookings} responsiveLayout="scroll">
+        <Column field="id" header="Booking ID" />
+        <Column field="date" header="Date" />
+        <Column field="type" header="Type" />
+        <Column field="amount" header="Amount" />
+        <Column field="status" header="Status" body={bookingStatusTemplate} />
+      </DataTable>
+    </Box>
+  );
+};
 
-const actionTemplate = () => (
-  <Button icon="pi pi-search" className="p-button-rounded p-button-info p-button-sm" />
-);
-
-const RowExpansionExample = () => {
+const CustomerTable = () => {
   const [expandedRows, setExpandedRows] = useState(null);
+  const [customers, setCustomers] = useState([]);
 
-  const rowExpansionTemplate = (data) => {
-    return (
-      <div className="p-3">
-        <h5>Orders for {data.name}</h5>
-        <DataTable value={data.orders}>
-          <Column field="id" header="Id" sortable />
-          <Column field="customer" header="Customer" sortable />
-          <Column field="date" header="Date" sortable />
-          <Column field="amount" header="Amount" sortable />
-          <Column body={orderStatusTemplate} header="Status" />
-          <Column body={actionTemplate} style={{ width: '3rem' }} />
-        </DataTable>
-      </div>
-    );
-  };
-
+   useEffect(() => {
+      const getAllCustomers = async () => {
+       // const response = await fetch('getAllCustomers = async () => {
+          const response = await axios.get(`${apiurl}/auth/user-summary`);
+          const data = await response.data;
+          console.log("data",data);
+          setCustomers(data);
+   }
+   getAllCustomers();
+     },[])
+      
   const expandAll = () => {
     let _expandedRows = {};
-    products.forEach((p) => (_expandedRows[`${p.id}`] = true));
+    customers.forEach((c) => (_expandedRows[c.id] = true));
     setExpandedRows(_expandedRows);
   };
 
@@ -107,28 +89,31 @@ const RowExpansionExample = () => {
   };
 
   return (
-    <div className="card">
-      <div className="d-flex justify-content-end mb-2">
-        <Button label="Expand All" icon="pi pi-plus" onClick={expandAll} className="p-button-text p-mr-2" />
-        <Button label="Collapse All" icon="pi pi-minus" onClick={collapseAll} className="p-button-text" />
-      </div>
+    <Box sx={{ p: 3, backgroundColor: '#fff', boxShadow: 3, borderRadius: 2 ,mt:5}}>
+      <Stack direction="row" spacing={2} justifyContent="flex-end" sx={{ mb: 2 }}>
+        <Button label="Expand All" icon="pi pi-plus" onClick={expandAll} className="p-button-text" style={{ backgroundColor: '#1976d2', color: 'white' }} />
+        <Button label="Collapse All" icon="pi pi-minus" onClick={collapseAll} className="p-button-text" style={{ backgroundColor: '#9e9e9e', color: 'white' }} />
+      </Stack>
+
       <DataTable
-        value={products}
+        value={customers}
         expandedRows={expandedRows}
         onRowToggle={(e) => setExpandedRows(e.data)}
         rowExpansionTemplate={rowExpansionTemplate}
         dataKey="id"
+        responsiveLayout="scroll"
+        className="p-datatable-gridlines p-datatable-sm"
       >
         <Column expander style={{ width: '3em' }} />
+        <Column field="id" header="Customer ID" sortable />
         <Column field="name" header="Name" sortable />
-        <Column body={imageTemplate} header="Image" />
-        <Column field="price" header="Price" sortable />
-        <Column field="category" header="Category" sortable />
-        <Column body={ratingTemplate} header="Reviews" />
+        <Column field="Bookings" header="No.Bookings" />
+        <Column field="phone" header="Phone" />
+      
         <Column body={statusTemplate} header="Status" />
       </DataTable>
-    </div>
+    </Box>
   );
 };
 
-export default RowExpansionExample;
+export default CustomerTable;
