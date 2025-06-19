@@ -18,8 +18,9 @@ import Unauthorized from './pages/UnAuth';
 import FormTable from './components/admin/FormTable';
 import UserManagement from './components/admin/UserManagement';
 import MyQuery from './components/MyQuery';
-import AddStatusForm from './components/admin/Setting';
+//import AddStatusForm from './components/admin/Setting';
 import AdminDashboard from './components/admin/Reports';
+import Setting from './components/admin/Settings/index';
 // Create ProtectedRoute component
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -64,7 +65,7 @@ function App() {
                 </ProtectedRoute>} />
             <Route path="users" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
             <Route path="myquery" element={<ProtectedRoute><MyQuery /></ProtectedRoute>} />
-            <Route path="setting" element={<ProtectedRoute><AddStatusForm /></ProtectedRoute>} />
+            <Route path="setting" element={<ProtectedRoute><Setting /></ProtectedRoute>} />
             <Route path="reports" element={<ProtectedRoute><AdminDashboard />
               </ProtectedRoute>} />
             <Route path="myquery/:id" element={<ProtectedRoute><MyQuery /></ProtectedRoute>} />

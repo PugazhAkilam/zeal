@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import {
   Box,
@@ -17,7 +16,10 @@ import {
   TableHead,
   TableRow,
   Paper,
+  Chip,
 } from '@mui/material';
+import { DataGrid} from '@mui/x-data-grid';
+
 import axios from 'axios';
 const apiUrl = import.meta.env.VITE_API_URL;
 const AdminDashboard = () => {
@@ -45,7 +47,6 @@ const AdminDashboard = () => {
     });
     const data = response.data;
     setBookings(data);
-    
     const completed = data.filter(b => b.bookingStatus === 'Completed' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="Confirmed" || b.Status==="COMPLETED" || b.visa_status==="Approved").length;
     const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending').length;
     const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS' || b.visa_status==="In Process"||b.Status==='IN PROGRESS').length;
@@ -54,7 +55,61 @@ const AdminDashboard = () => {
     setBookingStats({ completed, pending,inProgress,onHold,Cancelled  });
   };
   console.log("bookings",bookings);
-  
+  const statusTemplate=(params)=>{
+    const statusData = params.value || 'null';
+    const status = statusData.toLowerCase();
+    let chipColor;
+    switch(status){
+      case 'completed':
+      case 'confirmed':
+      case 'approved':
+        chipColor='success';
+        break;
+      case 'rejected': 
+        chipColor='error';
+        break;
+      case 'pending':
+        chipColor='warning';
+        break;
+      case 'on hold':
+        chipColor='info'
+        break;
+      case 'in-process':
+      case 'in process':
+        chipColor='secondary';
+        break;
+      case 'in progress':
+      case 'inprogress':
+        chipColor='primary'
+        break;
+      default:
+        chipColor='light';
+        break;
+    }
+    return <Chip label={statusData} color={chipColor} sx={{fontSize:'12px'}}/>
+  }
+
+  const columns = [
+    {field: 'id',headerName: 'Booking ID',width:'150'},
+    {field: 'customer',headerName: 'Customer',width:'200'},
+    {field: 'phNo',headerName: 'Mobile Number',width:'200'},
+    {field: 'type',headerName: 'Type',width:'150'},
+    {field: 'status',headerName: 'Status',width:'200',renderCell:statusTemplate},
+    {field: 'admin',headerName: 'Admin',width:'200'},
+    {field: 'date',headerName: 'Date',width:'150'},
+  ];
+  const paginationModel = { page: 0, pageSize: 50 };
+ 
+  const rows=bookings.map((booking,index)=>({
+    id:index+1,
+    customer:booking.customername || booking.CustomerName || "null",
+    phNo:booking.mobilenumber || booking.mobile_number || booking.mobileNumber,
+    type: booking.type,
+    status:booking.bookingStatus || booking.BookingStatus ||booking.visa_status || booking.Status,
+    admin: booking.adminName,
+    date: new Date(booking.createdAt || booking.CreatedOn || booking.created_on).toLocaleDateString()
+  }))
+
   return (
     <Box p={3}>
       <Typography variant="h4" gutterBottom>
@@ -141,7 +196,17 @@ const AdminDashboard = () => {
         <Typography variant="h6" gutterBottom>
           Bookings Overview
         </Typography>
-        <TableContainer component={Paper}>
+        <Paper sx={{width: '100%' }}>
+          <DataGrid
+            rows={rows}
+            columns={columns}
+            initialState={{ pagination: { paginationModel } }}
+            pageSizeOptions={[25,50,100]}
+            sx={{ border: 0 }}
+            getRowId={(row) => row.id || Math.random().toString()}
+          />
+        </Paper>
+        {/*<TableContainer component={Paper}>
           <Table>
             <TableHead>
               <TableRow>
@@ -154,21 +219,23 @@ const AdminDashboard = () => {
                 <TableCell>Date</TableCell>
               </TableRow>
             </TableHead>
-            <TableBody>
+          
+    const completed = data.filter(b => b.bookingStatus === 'Completed' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="Confirmed" || b.Status==="COMPLETED" || b.visa_status==="Approved").length;
+    const pe  <TableBody>
               {bookings.map((booking,index) => (
                 <TableRow key={index}>
                   <TableCell>{index+1}</TableCell>
                   <TableCell>{booking.customername || booking.CustomerName || "null"}</TableCell>
                   <TableCell>{booking.mobilenumber || booking.mobile_number || booking.mobileNumber}</TableCell>
                   <TableCell>{booking.type}</TableCell>
-                  <TableCell>{booking.status}</TableCell>
+                  <TableCell>{booking.bookingStatus || booking.BookingStatus ||booking.visa_status || booking.Status}</TableCell>
                   <TableCell>{booking.adminName}</TableCell>
-                  <TableCell>{new Date(booking.date).toLocaleDateString()}</TableCell>
+                  <TableCell>{new Date(booking.createdAt || booking.CreatedOn || booking.created_on).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </TableContainer>
+        </TableContainer>*/}
       </Box>
     </Box>
   );

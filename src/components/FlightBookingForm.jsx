@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Button, Typography, Grid, TextField, Container, Paper, FormControl, InputLabel, Select, MenuItem } from '@mui/material';
+import { Box, Button, Typography, Grid, TextField, Container, Paper, FormControl, InputLabel, Select, MenuItem, Autocomplete } from '@mui/material';
 
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 const apiUrl=import.meta.env.VITE_API_URL;
-import { getAllStatuses ,getStatusesByBookingType} from '../service/status';
+import { getAllRegions, getAllStatuses ,getStatusesByBookingType} from '../service/status';
 // Add this import at the top
 import dayjs from 'dayjs';
 
@@ -109,10 +109,56 @@ const FlightBookingForm = () => {
       // navigate('/');
     }
   };
+  // Add these new state variables for city options
+  const [fromCityOptions, setFromCityOptions] = useState([]);
+  const [toCityOptions, setToCityOptions] = useState([]);
+  
+      useEffect(()=>{
+  const getAllRegionsfetch=async()=>{
+    try{
+      const response=await getAllRegions();
+      if(response.success){
+        // Extract region names from the objects
+        const regionNames = response.data.map(region => region.Region_Name);
+        setFromCityOptions(regionNames);
+        setToCityOptions(regionNames);
+        // If we're editing and have city pairs, set the options to include them
+        if (isEditing && bookingData && bookingData.CityNames) {
+          const cityNamesData = typeof bookingData.CityNames === 'string'
+          ? JSON.parse(bookingData.CityNames)
+          : bookingData.CityNames;
+
+          if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
+            const formattedCityPairs = cityNamesData.map(city => ({
+              from: city.FromCity,
+              to: city.ToCity 
+            }))
+          }
+        }
+      }
+
+    }
+    catch(error){
+      console.error('Error fetching regions:',error);
+      toast.error('Failed to load regions');
+    }
+  };
+  getAllRegionsfetch();
+      },[]);
+
+      console.log(fromCityOptions,toCityOptions,"fromto");
+      
   const handleCityChange = (index, field, value) => {
     const newCityPairs = [...cityPairs];
     newCityPairs[index][field] = value;
     setCityPairs(newCityPairs);
+    
+    // If the value is not in the options, add it to the options
+    if (field === 'from' && !fromCityOptions.includes(value) && value.trim() !== '') {
+      setFromCityOptions([...fromCityOptions, value]);
+    } else if (field === 'to' && !toCityOptions.includes(value) && value.trim() !== '') {
+      setToCityOptions([...toCityOptions, value]);
+    }
   };
   const handleSubmit = async () => {
     try {
@@ -285,23 +331,47 @@ const FlightBookingForm = () => {
         {cityPairs.map((pair, index) => (
           <Grid container spacing={2} key={index} sx={{ mt: index > 0 ? 2 : 0 }}>
             <Grid item xs={6}>
-              <TextField
-                fullWidth
-                label={`From ${index + 1}`}
-                placeholder="Enter departure city"
-                margin="normal"
+              <Autocomplete
+                freeSolo
+                options={fromCityOptions}
                 value={pair.from}
-                onChange={(e) => handleCityChange(index, 'from', e.target.value)}
+                onChange={(event, newValue) => handleCityChange(index, 'from', newValue || '')}
+                onInputChange={(event, newValue) => {
+                  if (event && event.type === 'blur' && newValue.trim() !== '') {
+                    handleCityChange(index, 'from', newValue);
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    fullWidth
+                    label={`From ${index + 1}`}
+                    placeholder="Enter departure city"
+                    margin="normal"
+                  />
+                )}
               />
             </Grid>
             <Grid item xs={6}>
-              <TextField
-                fullWidth
-                label={`To ${index + 1}`}
-                placeholder="Enter destination city"
-                margin="normal"
+              <Autocomplete
+                freeSolo
+                options={toCityOptions}
                 value={pair.to}
-                onChange={(e) => handleCityChange(index, 'to', e.target.value)}
+                onChange={(event, newValue) => handleCityChange(index, 'to', newValue || '')}
+                onInputChange={(event, newValue) => {
+                  if (event && event.type === 'blur' && newValue.trim() !== '') {
+                    handleCityChange(index, 'to', newValue);
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    fullWidth
+                    label={`To ${index + 1}`}
+                    placeholder="Enter destination city"
+                    margin="normal"
+                  />
+                )}
               />
             </Grid>
           </Grid>

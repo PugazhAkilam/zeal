@@ -20,7 +20,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { getStatusesByBookingType } from '../service/status';
+import { getLocationsByBookingType, getStatusesByBookingType } from '../service/status';
 import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
@@ -37,8 +37,10 @@ function VisaPocess() {
   const [remarks, setRemarks] = useState('');
   const [customername,setCustomerName] = useState('');
   const [bookingStatus, setBookingStatus] = useState('Pending');
-  const countryOptions = [
-    'USA', 'UK', 'Canada', 'Australia', 'UAE', 'Germany', 'France',  'Japan'
+  const [countryOptions,setCoutryOptions]=useState([]);
+  // Fallback country options if API fails
+  const fallbackCountryOptions = [
+    'USA', 'UK', 'Canada', 'Australia', 'UAE', 'Germany', 'France', 'Japan'
   ];
 
   const visaTypeOptions = [
@@ -54,6 +56,24 @@ function VisaPocess() {
   const [isEditing, setIsEditing] = useState(false);
   const [bookingId, setBookingId] = useState(null);
   
+
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try{
+        const res=await getLocationsByBookingType({category:"Visa"})
+        if(res.success){
+          setCoutryOptions(res.data);
+          console.log("res.data",res.data);
+        }else{
+          toast.error("Failed to fetch countries");
+        }
+       }catch(error){
+        console.error("Error fetching countries:", error);
+       }
+    };
+    fetchCountries();
+  
+  },[])
   useEffect(() => {
     const fetchStatusOptions = async () => {
       try {
@@ -217,11 +237,20 @@ function VisaPocess() {
                     </Box>
                   )}
                 >
-                  {countryOptions.map((country) => (
-                    <MenuItem key={country} value={country}>
-                      {country}
-                    </MenuItem>
-                  ))}
+                  {countryOptions.length > 0 ? (
+                    countryOptions.map((country) => (
+                      <MenuItem key={country.Id} value={country.country}>
+                        {country.country}
+                      </MenuItem>
+                    ))
+                  ) : (
+                    // Fallback to static data
+                    fallbackCountryOptions.map((country) => (
+                      <MenuItem key={country} value={country}>
+                        {country}
+                      </MenuItem>
+                    ))
+                  )}
                 </Select>
               </FormControl>
             </Grid>

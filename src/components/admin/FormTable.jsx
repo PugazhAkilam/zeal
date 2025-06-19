@@ -6,13 +6,15 @@ import Swal from 'sweetalert2';
 // Import custom components and services
 import FilterControls from '../Table/FilterControls';
 import { getColumnsForSourceType } from '../Table/tableColumns';
-import { fetchBookings, fetchMyBookings, updateQueryStatus ,fetchFlightBookingCities,fetchHotelBookingRooms} from '../../service/bookingService';
+import { fetchBookings, fetchMyBookings,
+   updateQueryStatus ,
+   fetchFlightBookingCities,fetchHotelBookingRooms} from '../../service/bookingService';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
-
+import { useAuth } from '../../context/AuthContext';
 const FormTable = () => {
   const [activeTab, setActiveTab] = useState(0); // 0 for All Bookings, 1 for My Bookings
   const [bookingType, setBookingType] = useState('all');
@@ -28,6 +30,8 @@ const [flightCities, setFlightCities] = useState([]);
 const [selectedBookingId, setSelectedBookingId] = useState(null);
 const [hotelRooms, setHotelRooms] = useState([]);
 const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
+
+  
 
   const handleAddToQuery = async (rowData) => {
     try {
@@ -97,13 +101,15 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
       setLoading(true);
       
       // Choose which API to call based on active tab
-      const fetchFunction = activeTab === 0 ? fetchBookings : fetchMyBookings;
+      const fetchFunction = (activeTab === 0 || activeTab === 2) ? fetchBookings : fetchMyBookings;
+
       
       const data = await fetchFunction({
         sourceType: bookingType === 'all' ? undefined : bookingType,
         startDate: startDate?.toISOString(),
         endDate: endDate?.toISOString(),
-        search: searchQuery
+        search: searchQuery,
+       activetab:activeTab
       });
 
       const bookings = data.data;
@@ -144,6 +150,9 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
   };
+  console.log("activeTab:", activeTab);
+  const { user, loading: authLoading, error: authError } = useAuth();
+  console.log(user);
   
   return (
     <Box sx={{ width: '100%', p: 2 }}>
@@ -152,8 +161,11 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
       {/* Add Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs value={activeTab} onChange={handleTabChange}>
-          <Tab label="All Bookings" />
-          <Tab label="My Bookings" />
+          <Tab label="Pending Bookings" />
+          <Tab label="My Pending Bookings" />
+          {user && (user.userType == 1 || user.userType == 2) &&
+  <Tab label="All Bookings" />
+}
         </Tabs>
       </Box>
       

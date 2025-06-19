@@ -3,36 +3,19 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
-import 'primereact/resources/themes/lara-light-blue/theme.css';
+// Remove the static theme import
+// import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import axios from 'axios';
+import { useTheme } from '../../theme/ThemeContext'; // Import the theme context
 const apiurl=import.meta.env.VITE_API_URL;
-// const customers = [
-//   {
-//     id: 'CUST001',
-//     name: 'Sophia Clark',
-//    Bookings:"10",
-//     phone: '+1-555-123-4567',
-//     bookings: [
-//       { id: 'B001', date: '2024-06-01', type: 'Flight', amount: 5000, status: 'Confirmed' },
-//       { id: 'B002', date: '2024-06-03', type: 'Hotel', amount: 3000, status: 'Pending' }
-//     ],
-//     status: 'Active'
-//   },
-//   {
-//     id: 'CUST002',
-//     name: 'Ethan Bennett',
-//     Bookings:"10",
-//     phone: '+1-555-987-6543',
-//     bookings: [],
-//     status: 'Inactive'
-//   }
-// ];
 
+// Dynamic theme import
+import('primereact/resources/themes/lara-light-blue/theme.css');
 
 const statusTemplate = (rowData) => {
   const severity = rowData.status === 'Active' ? 'success' : 'danger';
@@ -40,15 +23,49 @@ const statusTemplate = (rowData) => {
 };
 
 const bookingStatusTemplate = (rowData) => {
-  const severity = rowData.status === 'Confirmed' ? 'success' : 'warning';
+  let severity;
+  const data = rowData.status;
+  const statusName = data.toLowerCase();
+  switch(statusName){
+      case 'completed':
+      case 'confirmed':
+      case 'approved':
+        severity='success';
+        break;
+      case 'rejected': 
+        severity='danger'
+        break;
+      case 'pending':
+        severity='warning'
+        break;
+      case 'on hold':
+        severity='info'
+        break;
+      case 'in-process':
+      case 'in process':
+      case 'in progress':
+      case 'inprogress':
+        severity='primary'
+        break;
+      default:
+        severity='light';
+        break;
+    }
   return <Tag value={rowData.status} severity={severity} style={{ margin: '4px 0' }} />;
 };
 
 const rowExpansionTemplate = (data) => {
+  const { isDarkMode } = useTheme(); // Get the current theme mode
+  
   if (!data.bookings.length) return <Typography sx={{ m: 2, color: 'text.secondary' }}>No bookings available.</Typography>;
 
   return (
-    <Box sx={{ p: 2, borderTop: '1px solid #ddd', backgroundColor: '#fafafa', borderRadius: 1 }}>
+    <Box sx={{ 
+      p: 2, 
+      borderTop: '1px solid #ddd', 
+      backgroundColor: isDarkMode ? '#1e1e1e' : '#fafafa', 
+      borderRadius: 1 
+    }}>
       <Typography variant="h6" sx={{ mb: 2, color: 'primary.main' }}>
         Bookings for {data.name}
       </Typography>
@@ -66,17 +83,37 @@ const rowExpansionTemplate = (data) => {
 const CustomerTable = () => {
   const [expandedRows, setExpandedRows] = useState(null);
   const [customers, setCustomers] = useState([]);
+  const { isDarkMode } = useTheme(); // Get the current theme mode
 
-   useEffect(() => {
-      const getAllCustomers = async () => {
-       // const response = await fetch('getAllCustomers = async () => {
-          const response = await axios.get(`${apiurl}/auth/user-summary`);
-          const data = await response.data;
-          console.log("data",data);
-          setCustomers(data);
-   }
-   getAllCustomers();
-     },[])
+  // Dynamic theme loading based on dark mode
+  useEffect(() => {
+    // Remove any existing PrimeReact theme
+    const existingThemeLinks = document.querySelectorAll('link[href*="primereact/resources/themes"]');
+    existingThemeLinks.forEach(link => link.remove());
+    
+    // Add the appropriate theme based on dark mode
+    const themeLink = document.createElement('link');
+    themeLink.rel = 'stylesheet';
+    themeLink.href = isDarkMode 
+      ? 'https://cdn.jsdelivr.net/npm/primereact@9.6.2/resources/themes/lara-dark-blue/theme.css'
+      : 'https://cdn.jsdelivr.net/npm/primereact@9.6.2/resources/themes/lara-light-blue/theme.css';
+    document.head.appendChild(themeLink);
+    
+    return () => {
+      // Clean up when component unmounts
+      themeLink.remove();
+    };
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    const getAllCustomers = async () => {
+      const response = await axios.get(`${apiurl}/auth/user-summary`);
+      const data = await response.data;
+      console.log("data",data);
+      setCustomers(data);
+    }
+    getAllCustomers();
+  },[]);
       
   const expandAll = () => {
     let _expandedRows = {};
@@ -89,10 +126,34 @@ const CustomerTable = () => {
   };
 
   return (
-    <Box sx={{ p: 3, backgroundColor: '#fff', boxShadow: 3, borderRadius: 2 ,mt:5}}>
+    <Box sx={{ 
+      p: 3, 
+      backgroundColor: isDarkMode ? 'background.paper' : '#fff', 
+      boxShadow: 3, 
+      borderRadius: 2,
+      mt: 5
+    }}>
       <Stack direction="row" spacing={2} justifyContent="flex-end" sx={{ mb: 2 }}>
-        <Button label="Expand All" icon="pi pi-plus" onClick={expandAll} className="p-button-text" style={{ backgroundColor: '#1976d2', color: 'white' }} />
-        <Button label="Collapse All" icon="pi pi-minus" onClick={collapseAll} className="p-button-text" style={{ backgroundColor: '#9e9e9e', color: 'white' }} />
+        <Button 
+          label="Expand All" 
+          icon="pi pi-plus" 
+          onClick={expandAll} 
+          className="p-button-text" 
+          style={{ 
+            backgroundColor: isDarkMode ? '#42a5f5' : '#1976d2', 
+            color: 'white' 
+          }} 
+        />
+        <Button 
+          label="Collapse All" 
+          icon="pi pi-minus" 
+          onClick={collapseAll} 
+          className="p-button-text" 
+          style={{ 
+            backgroundColor: isDarkMode ? '#616161' : '#9e9e9e', 
+            color: 'white' 
+          }} 
+        />
       </Stack>
 
       <DataTable

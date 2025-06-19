@@ -20,6 +20,11 @@ const drawerWidth = 240;
 import TableChartIcon from '@mui/icons-material/TableChart';
 import { useTheme } from '../../theme/ThemeContext';
 import { ClockIcon } from '@mui/x-date-pickers';
+import SummarizeIcon from '@mui/icons-material/Summarize';
+import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import SettingsIcon from '@mui/icons-material/Settings';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import EditCalendarIcon from '@mui/icons-material/EditCalendar';
 import { AirplanemodeActiveOutlined, AirplanemodeActiveSharp, ExpandLess, ExpandMore, PeopleOutline } from '@mui/icons-material';
 const apiUrl=import.meta.env.VITE_API_URL;
 const AdminLayout = () => {
@@ -40,7 +45,7 @@ const AdminLayout = () => {
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/superadmin' },
         { 
           text: 'Flight', 
-          icon: <FlightIcon />, 
+          icon: <EditCalendarIcon />, 
           path: '/superadmin/flight',
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/superadmin/flight' },
@@ -51,8 +56,8 @@ const AdminLayout = () => {
         },
         
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
-        { text: 'User Management', icon: <PeopleOutline />, path: '/superadmin/users' },
+        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
+        { text: 'User Management', icon: <ManageAccountsIcon />, path: '/superadmin/users' },
       ];
     } else if (user?.userType === 2) {
       return [
@@ -60,7 +65,7 @@ const AdminLayout = () => {
       
         { 
           text: 'Booking', 
-          icon: <FlightIcon />, 
+          icon: <EditCalendarIcon />, 
           path: '/superadmin/flight',
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/admin/flight' },
@@ -71,10 +76,10 @@ const AdminLayout = () => {
         },
        
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
-        { text: 'User Management', icon: <PeopleOutline />, path: '/admin/users' },
-        { text: 'Anchor Reports', icon: <PeopleOutline />, path: '/admin/reports' },
-        { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
+        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
+        { text: 'User Management', icon: <ManageAccountsIcon />, path: '/admin/users' },
+        { text: 'Anchor Reports', icon: <SummarizeIcon />, path: '/admin/reports' },
+        { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
       ];
     } else if (user?.userType === 3) {
       return [
@@ -83,9 +88,9 @@ const AdminLayout = () => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
         { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
-        { text: 'Settings', icon: <PeopleOutline />, path: '/admin/setting' },
+        { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <PeopleOutline />, path: '/superadmin/myquery' },
+        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
       ];
     }
     return []; // Return empty array if no user type matches

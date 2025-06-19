@@ -8,23 +8,12 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 import PersonIcon from '@mui/icons-material/Person';
-import { getStatusesByBookingType } from '../service/status';
+import { getStatusesByBookingType, getLocationsByBookingType } from '../service/status';
 import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
 
-// Country and city data
-const countryData = {
-  USA: ['New York', 'Los Angeles', 'Chicago', 'Miami', 'Las Vegas'],
-  UK: ['London', 'Manchester', 'Birmingham', 'Edinburgh', 'Glasgow'],
-  UAE: ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah'],
- 
-  France: ['Paris', 'Nice', 'Lyon', 'Marseille', 'Bordeaux']
- 
-};
-
-// Indian cities for domestic bookings
-const indianCities = ['Delhi', 'Mumbai', 'Bangalore',  'Hyderabad'];
+// Remove static data
 
 function HotelBooking() {
   const location = useLocation();
@@ -36,8 +25,8 @@ function HotelBooking() {
   const [checkOutDate, setCheckOutDate] = useState(null);
   const [bookingType, setBookingType] = useState('Domestic');
   const [selectedCountry, setSelectedCountry] = useState('');
-  const [cityOptions, setCityOptions] = useState(indianCities);
-  const [selectedCity, setSelectedCity] = useState(indianCities[0]);
+  const [cityOptions, setCityOptions] = useState([]);  // Initialize with empty array
+  const [selectedCity, setSelectedCity] = useState(''); // Initialize with empty string
   const [hotelName, setHotelName] = useState('');
   const [hotelStarRating, setHotelStarRating] = useState(5);
   const [adults, setAdults] = useState(1);
@@ -48,6 +37,126 @@ function HotelBooking() {
   const [mealPlan, setMealPlan] = useState('EP');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [remarks, setRemarks] = useState('');
+  
+  // Add new state variables for dynamic location data
+  const [countries, setCountries] = useState([]);
+  const [domesticCities, setDomesticCities] = useState([]);
+  const [internationalData, setInternationalData] = useState({});
+  const [loading, setLoading] = useState(false);
+
+  // Fetch domestic cities
+  const fetchDomesticCities = async () => {
+    setLoading(true);
+    try {
+      const locationData = {
+        category: 'Hotel',
+        tripType: 'Domestic'
+      };
+      const response = await getLocationsByBookingType(locationData);
+      if (response.success && response.data) {
+        const cities = response.data.map(item => item.city);
+        setDomesticCities(cities);
+        if (cities.length > 0 && bookingType === 'Domestic') {
+          setCityOptions(cities);
+          setSelectedCity(cities[0]);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching domestic cities:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch international countries and cities
+  const fetchInternationalData = async () => {
+    setLoading(true);
+    try {
+      const locationData = {
+        category: 'Hotel',
+        tripType: 'International'
+      };
+      const response = await getLocationsByBookingType(locationData);
+      if (response.success && response.data) {
+        // Process the data to create a structure similar to countryData
+        const countryMap = {};
+        const countryList = [];
+        
+        response.data.forEach(item => {
+          if (!countryMap[item.country]) {
+            countryMap[item.country] = [];
+            countryList.push(item.country);
+          }
+          if (item.city) {
+            countryMap[item.country].push(item.city);
+          }
+        });
+        
+        setInternationalData(countryMap);
+        setCountries(countryList);
+        
+        if (bookingType === 'International' && countryList.length > 0) {
+          setSelectedCountry(countryList[0]);
+          if (countryMap[countryList[0]] && countryMap[countryList[0]].length > 0) {
+            setCityOptions(countryMap[countryList[0]]);
+            setSelectedCity(countryMap[countryList[0]][0]);
+          } else {
+            setCityOptions([]);
+            setSelectedCity('');
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching international data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Initial data loading
+  useEffect(() => {
+    fetchDomesticCities();
+    fetchInternationalData();
+  }, []);
+
+  // Handle booking type change
+  useEffect(() => {
+    if (bookingType === 'Domestic') {
+      setCityOptions(domesticCities);
+      setSelectedCountry('');
+      if (domesticCities.length > 0) {
+        setSelectedCity(domesticCities[0]);
+      } else {
+        setSelectedCity('');
+      }
+    } else {
+      if (countries.length > 0) {
+        setSelectedCountry(countries[0]);
+        if (internationalData[countries[0]] && internationalData[countries[0]].length > 0) {
+          setCityOptions(internationalData[countries[0]]);
+          setSelectedCity(internationalData[countries[0]][0]);
+        } else {
+          setCityOptions([]);
+          setSelectedCity('');
+        }
+      }
+    }
+  }, [bookingType, domesticCities, countries, internationalData]);
+
+  // Handle country change for international bookings
+  const handleCountryChange = (event) => {
+    const country = event.target.value;
+    setSelectedCountry(country);
+    if (internationalData[country] && internationalData[country].length > 0) {
+      setCityOptions(internationalData[country]);
+      setSelectedCity(internationalData[country][0]);
+    } else {
+      setCityOptions([]);
+      setSelectedCity('');
+    }
+  };
+
+  // Rest of your component remains the same
   const [customername, setCustomerName] = useState('');
   const [printprice, setPrintPrice] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
@@ -74,14 +183,16 @@ function HotelBooking() {
   // Update city options when country changes
   useEffect(() => {
     if (bookingType === 'International' && selectedCountry) {
-      const cities = countryData[selectedCountry] || [];
+      // For international bookings, use cities from the selected country
+      const cities = internationalData[selectedCountry] || [];
       setCityOptions(cities);
       setSelectedCity(cities.length > 0 ? cities[0] : '');
     } else {
-      setCityOptions(indianCities);
-      setSelectedCity(indianCities[0]);
+      // For domestic bookings, use domestic cities
+      setCityOptions(domesticCities);
+      setSelectedCity(domesticCities.length > 0 ? domesticCities[0] : '');
     }
-  }, [selectedCountry, bookingType]);
+  }, [selectedCountry, bookingType, internationalData, domesticCities]);
 
   
 
@@ -322,11 +433,15 @@ function HotelBooking() {
                   value={selectedCountry}
                   onChange={(e) => setSelectedCountry(e.target.value)}
                   label="Country"
-                
+                  disabled={loading}
                 >
-                  {Object.keys(countryData).map((country) => (
-                    <MenuItem key={country} value={country}>{country}</MenuItem>
-                  ))}
+                  {loading ? (
+                    <MenuItem value="">Loading...</MenuItem>
+                  ) : (
+                    Object.keys(internationalData).map((country) => (
+                      <MenuItem key={country} value={country}>{country}</MenuItem>
+                    ))
+                  )}
                 </Select>
               </FormControl>
             </Grid>
