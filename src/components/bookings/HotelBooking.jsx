@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 import PersonIcon from '@mui/icons-material/Person';
-import { getStatusesByBookingType, getLocationsByBookingType } from '../service/status';
+import { getStatusesByBookingType, getLocationsByBookingType } from '../../service/status';
 import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
@@ -24,6 +24,7 @@ function HotelBooking() {
   const [checkInDate, setCheckInDate] = useState(null);
   const [checkOutDate, setCheckOutDate] = useState(null);
   const [bookingType, setBookingType] = useState('Domestic');
+  const [packageType, setPackageType] = useState('Hotel');
   const [selectedCountry, setSelectedCountry] = useState('');
   const [cityOptions, setCityOptions] = useState([]);  // Initialize with empty array
   const [selectedCity, setSelectedCity] = useState(''); // Initialize with empty string
@@ -37,13 +38,25 @@ function HotelBooking() {
   const [mealPlan, setMealPlan] = useState('EP');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [remarks, setRemarks] = useState('');
-  
+  const [selectedCities, setSelectedCities] = useState([]);
   // Add new state variables for dynamic location data
   const [countries, setCountries] = useState([]);
   const [domesticCities, setDomesticCities] = useState([]);
   const [internationalData, setInternationalData] = useState({});
   const [loading, setLoading] = useState(false);
-
+  // Add this effect to handle packageType changes
+  useEffect(() => {
+    if (packageType === 'TravelPackage') {
+      // Initialize with the current selectedCity if it exists
+      if (selectedCity) {
+        setSelectedCities([selectedCity]);
+      } else if (cityOptions.length > 0) {
+        setSelectedCities([cityOptions[0]]);
+      } else {
+        setSelectedCities([]);
+      }
+    }
+  }, [packageType, selectedCity, cityOptions]);
   // Fetch domestic cities
   const fetchDomesticCities = async () => {
     setLoading(true);
@@ -274,7 +287,8 @@ function HotelBooking() {
     const payload = {
       booking_type: bookingType,
       country: bookingType === 'International' ? selectedCountry : 'India',
-      city: selectedCity,
+      city: packageType === 'TravelPackage' ? selectedCities.join(',') : selectedCity,
+      package_type: packageType,
       check_in_date: checkInDate ? checkInDate.format('YYYY-MM-DD') : null,
       check_out_date: checkOutDate ? checkOutDate.format('YYYY-MM-DD') : null,
       hotel_name: hotelName,
@@ -309,11 +323,14 @@ function HotelBooking() {
         response = await axios.post(`${apiUrl}/hotel/bookings`, payload, {
           withCredentials: true
         });
-        toast.success('Hotel booking created successfully!');
+   
       }
-
+      console.log(response.data);
+      
       if (response.data.success) {
         // If we were editing, go back to the previous page
+
+        toast.success('Hotel booking created successfullyyy!');
         if (isEditing) {
           const returnPath = sessionStorage.getItem('returnToLocation') || '/';
           navigate(returnPath);
@@ -322,8 +339,9 @@ function HotelBooking() {
         
         // Reset form fields for new booking
         setBookingType('Domestic');
+        setSelectedCities([]);
         setSelectedCountry('');
-        setSelectedCity(indianCities[0]);
+        setSelectedCity('');
         setCheckInDate(null);
         setCheckOutDate(null);
         setHotelName('');
@@ -336,6 +354,8 @@ function HotelBooking() {
         setMealPlan('EP');
         setBookingStatus('Pending');
         setRemarks('');
+        console.log("setempty");
+        
       }
     } catch (error) {
       console.error('Error with hotel booking:', error);
@@ -370,7 +390,62 @@ function HotelBooking() {
       return total + room.adults + room.cwb + room.cnb + room.infants;
     }, 0);
   };
-
+  
+  const handleCancel = () => {
+    // Check if we came from another page (like MyQuery)
+    const returnPath = sessionStorage.getItem('returnToLocation');
+    
+    if (isEditing) {
+      // If we have a return path, navigate back to it
+      navigate(returnPath);
+    }else{
+        setCustomerName('');
+        setMobileNumber('');
+        setSelectedCities([]);
+        setBookingType('Domestic');
+        setSelectedCountry('');
+        setSelectedCity(indianCities[0]);
+        setCheckInDate(null);
+        setCheckOutDate(null);
+        setHotelName('');
+        setHotelStarRating(5);
+        setAdults(1);
+        setChildren(0);
+        setInfants(0);
+        setAgeOfChildren('');
+        setBudgetRange('');
+        setPrintPrice(0);
+        setSellingPrice(0);
+        setMealPlan('EP');
+        setBookingStatus('Pending');
+        setRemarks('');
+    }
+  }
+  const fetchCustomerByMobile = async (mobile) => {
+    try {
+      // Check if the mobile number is exactly 10 digits
+      if (mobile.length !== 10) return;
+      
+      // Make API call to check if user exists with this mobile number
+      const response = await axios.get(`${apiUrl}/check-customer`, {
+        params: { mobileNumber: mobile },
+        withCredentials: true
+      });
+      
+      if (response.data.success && response.data.customer) {
+        // If customer exists, set the customer name
+        setCustomerName(response.data.customer.user_Name || '');
+      }
+      if(response.data.success===false){
+        toast.info(response.data.message);
+        setCustomerName('');
+      }
+    } catch (error) {
+      console.error('Error fetching customer details:', error);
+      // Don't show error to user, just silently fail
+      // This allows manual entry if lookup fails
+    }
+  };
   return (
     <Container sx={{ p: 3,  mx: 'auto',  }}>
        <Paper elevation={3} sx={{ p: 4 }}>
@@ -381,6 +456,23 @@ function HotelBooking() {
         {/* Booking Type */}
         <Grid container spacing={2}>
         <Grid item xs={6}>
+          <TextField
+              fullWidth
+              label="Mobile Number"
+              placeholder="90000 80000"
+              margin="normal"
+              value={mobileNumber}
+              onChange={(e) => {
+                setMobileNumber(e.target.value);
+                // Check if mobile number is 10 digits
+                if (e.target.value.length === 10) {
+                  // Fetch customer details by mobile number
+                  fetchCustomerByMobile(e.target.value);
+                }
+              }}
+            />
+          </Grid>
+          <Grid item xs={6}>
             <TextField
               fullWidth
               label="Name"
@@ -390,19 +482,27 @@ function HotelBooking() {
               onChange={(e) => setCustomerName(e.target.value)}
             />
           </Grid>
-          <Grid item xs={6}>
-            <TextField
-              fullWidth
-              label="Mobile Number"
-              placeholder="Enter mobile number"
-              margin="normal"
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value)}
-            />
-          </Grid>
+         
           </Grid>
        
         <Grid container spacing={2}>
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth margin="normal">
+              <InputLabel >Booking Package Type</InputLabel>
+              <Select
+                value={packageType}
+                onChange={(e) => {
+                  setPackageType(e.target.value);
+                 
+                }}
+                label="Hotel Or Package "
+              
+              >
+                <MenuItem value="Hotel">Hotel</MenuItem>
+                <MenuItem value="TravelPackage">Package</MenuItem>
+              </Select>
+            </FormControl>
+         </Grid>
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
               <InputLabel >Booking Type</InputLabel>
@@ -448,20 +548,34 @@ function HotelBooking() {
           )}
 
           {/* City */}
-          <Grid item xs={12} sm={6}>
+                  
+                   <Grid item xs={12} sm={6}>
             <FormControl fullWidth margin="normal">
-              <InputLabel >City</InputLabel>
-              <Select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                label="City"
-                
-                disabled={bookingType === 'International' && !selectedCountry}
-              >
-                {cityOptions.map((city) => (
-                  <MenuItem key={city} value={city}>{city}</MenuItem>
-                ))}
-              </Select>
+              <InputLabel>City</InputLabel>
+              {packageType === 'TravelPackage' ? (
+                <Select
+                  multiple
+                  value={selectedCities}
+                  onChange={(e) => setSelectedCities(e.target.value)}
+                  label="City"
+                  disabled={bookingType === 'International' && !selectedCountry}
+                >
+                  {cityOptions.map((city) => (
+                    <MenuItem key={city} value={city}>{city}</MenuItem>
+                  ))}
+                </Select>
+              ) : (
+                <Select
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  label="City"
+                  disabled={bookingType === 'International' && !selectedCountry}
+                >
+                  {cityOptions.map((city) => (
+                    <MenuItem key={city} value={city}>{city}</MenuItem>
+                  ))}
+                </Select>
+              )}
             </FormControl>
           </Grid>
         </Grid>
@@ -503,16 +617,16 @@ function HotelBooking() {
         {/* Hotel Details */}
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
-          <TextField
+          {/* <TextField
   fullWidth
   label="Hotel Name"
   margin="normal"
   value={hotelName}
   onChange={(e) => setHotelName(e.target.value)}
-/>
+/> */}
 
           </Grid>
-          <Grid item xs={12} sm={6}>
+          <Grid item xs={12} sm={12}>
           <FormControl fullWidth margin="normal">
   <InputLabel>Hotel Star Rating</InputLabel>
   <Select
@@ -533,24 +647,7 @@ function HotelBooking() {
         <Typography variant="subtitle1" sx={{ mt: 2 }}>
           Number of Guests
         </Typography>
-        {/* <Grid container spacing={2}>
-          {['Adults', 'Children', 'Infants'].map((label, index) => (
-            <Grid item xs={4} key={index}>
-              <TextField
-                label={label}
-                value={label === 'Adults' ? adults : label === 'Children' ? children : infants}
-                onChange={(e) => {
-                  const value = parseInt(e.target.value) || 0;
-                  if (label === 'Adults') setAdults(Math.max(0, value));
-                  else if (label === 'Children') setChildren(Math.max(0, value));
-                  else setInfants(Math.max(0, value));
-                }}
-                type="text"
-                fullWidth
-              />
-            </Grid>
-          ))}
-        </Grid> */}
+       
          {rooms.map((room, roomIndex) => (
           <Box key={roomIndex} sx={{ mb: 2 }}>
             <Typography variant="subtitle1" sx={{ mb: 1 }}>
@@ -651,12 +748,10 @@ function HotelBooking() {
           <TextField
             fullWidth
             label="Print Price"
-            type="number"
+           
            value={printprice}
             onChange={(e) => setPrintPrice(e.target.value)}
-            InputProps={{
-              startAdornment: <Typography>₹</Typography>
-            }}
+           
           />
         </Grid>
         <Grid item xs={6}>
@@ -666,21 +761,10 @@ function HotelBooking() {
             type="number"
             value={sellingPrice}
             onChange={(e) => setSellingPrice(e.target.value)}
-            InputProps={{
-              startAdornment: <Typography>₹</Typography>
-            }}
+           
           />
         </Grid>
-  <Grid item xs={12} md={6}>
-    <TextField
-      fullWidth
-      label="Age of Children (comma-separated)"
-      placeholder="e.g. 5, 9"
-      value={ageOfChildren}
-      onChange={(e) => setAgeOfChildren(e.target.value)}
-      margin="normal"
-    />
-  </Grid>
+
   <Grid item xs={12} md={6}>
     <TextField
       fullWidth
@@ -755,7 +839,7 @@ function HotelBooking() {
         {/* Submit Button */}
         <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
   <Grid item>
-    <Button variant="contained" color="error">
+    <Button variant="contained" color="error" onClick={handleCancel}>
       Cancel
     </Button>
   </Grid>

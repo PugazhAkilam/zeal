@@ -20,11 +20,14 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { getLocationsByBookingType, getStatusesByBookingType } from '../service/status';
+import { getLocationsByBookingType, getStatusesByBookingType } from '../../service/status';
 import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
+import { fallbackCountryOptions, visaTypeOptions } from '../../utils/visaConstants';
+
 function VisaPocess() {
+
   const [countries, setCountries] = useState([]);
   const [visaType, setVisaType] = useState('');
   const [travelDate, setTravelDate] = useState(null);
@@ -38,18 +41,9 @@ function VisaPocess() {
   const [customername,setCustomerName] = useState('');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [countryOptions,setCoutryOptions]=useState([]);
-  // Fallback country options if API fails
-  const fallbackCountryOptions = [
-    'USA', 'UK', 'Canada', 'Australia', 'UAE', 'Germany', 'France', 'Japan'
-  ];
 
-  const visaTypeOptions = [
-    'Business Visa', 'Tourist Visa', 'Student Visa', 'Work Visa', 'Transit Visa', 'Medical Visa'
-  ];
 
-  const visaStatusOptions = [
-    'Pending', 'Approved', 'Rejected', 'In Process', 'On Hold'
-  ];
+
   const [statusOptions, setStatusOptions] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
@@ -200,24 +194,90 @@ function VisaPocess() {
     }
   };
   
-
+  const handleCancel = () => {
+    // Check if we came from another page (like MyQuery)
+    const returnPath = sessionStorage.getItem('returnToLocation');
+    
+    if (isEditing) {
+      // If we have a return path, navigate back to it
+      navigate(returnPath);
+    }else{
+      setCountries([]);
+        setVisaType('');
+        setTravelDate(null);
+        setAdults(1);
+        setChildren(0);
+        setInfants(0);
+        setChildrenAges('');
+        setMobileNumber('');
+        setVisaStatus('');
+        setBookingStatus('Pending');
+        setRemarks('');
+        setCustomerName('');
+    }
+  }
+  const fetchCustomerByMobile = async (mobile) => {
+    try {
+      // Check if the mobile number is exactly 10 digits
+      if (mobile.length !== 10) return;
+      
+      // Make API call to check if user exists with this mobile number
+      const response = await axios.get(`${apiUrl}/check-customer`, {
+        params: { mobileNumber: mobile },
+        withCredentials: true
+      });
+      
+      if (response.data.success && response.data.customer) {
+        // If customer exists, set the customer name
+        setCustomerName(response.data.customer.user_Name || '');
+      }
+      if(response.data.success===false){
+        toast.info(response.data.message);
+        setCustomerName('');
+      }
+    } catch (error) {
+      console.error('Error fetching customer details:', error);
+      // Don't show error to user, just silently fail
+      // This allows manual entry if lookup fails
+    }
+  };
   return (
     <Container sx={{ p: 3,  mx: 'auto'}}>
       <Paper elevation={3} sx={{ p: 4 }}>
         <Typography variant="h4" component="h1" gutterBottom sx={{ mb: 4 }}>
           Visa Processing Form
         </Typography>
-        
-        <Grid item xs={12}>
+        <Grid container spacing={2}sx={{ mb: 4 }}>
+            {/* Mobile Number */}
+            <Grid item xs={6}>
+          <TextField
+              fullWidth
+              label="Mobile Number"
+              placeholder="90000 80000"
+            
+              value={mobileNumber}
+              onChange={(e) => {
+                setMobileNumber(e.target.value);
+                // Check if mobile number is 10 digits
+                if (e.target.value.length === 10) {
+                  // Fetch customer details by mobile number
+                  fetchCustomerByMobile(e.target.value);
+                }
+              }}
+            />
+          </Grid>
+        <Grid item xs={6}>
             <TextField
               fullWidth
               label="Name"
               placeholder="Enter Customer name"
-              margin="normal"
+           
               value={customername}
               onChange={(e) => setCustomerName(e.target.value)}
             />
-          </Grid>
+          </Grid>   
+          
+                 </Grid>
           <Grid container spacing={3}>
             {/* Countries Selection */}
             <Grid item xs={12}>
@@ -338,16 +398,6 @@ function VisaPocess() {
               />
             </Grid>
 
-            {/* Mobile Number */}
-            <Grid item xs={12} md={6}>
-              <TextField
-                label="Mobile Number"
-                fullWidth
-                value={mobileNumber}
-                onChange={(e) => setMobileNumber(e.target.value)}
-                placeholder="+1 234 567 8901"
-              />
-            </Grid>
 
             {/* Visa Status */}
             <Grid item xs={12}>
@@ -392,7 +442,7 @@ function VisaPocess() {
             {/* Submit Button */}
             <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
   <Grid item>
-    <Button variant="contained" color="error">
+    <Button variant="contained" color="error" onClick={handleCancel}>
       Cancel
     </Button>
   </Grid>

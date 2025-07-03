@@ -13,7 +13,10 @@ const formatDate = (value) => {
   
   // Common utility for null handling
   const displayWithFallback = (value, fallback = 'NUll') => {
-    return value && value.trim && value.trim() !== '' ? value : fallback;
+   // console.log("value",value,typeof(value));
+    
+    return ((typeof value === 'number' && !isNaN(value)) || (value && value.trim && value.trim() !== '')) ? value : fallback;
+
   };
   
   // Common Columns
@@ -98,7 +101,7 @@ const formatDate = (value) => {
       },
       childrenColumn: {
         field: 'Children',
-        headerName: 'Children',
+        headerName: 'Childrenssss',
         width: 100,
         renderCell: (params) => displayWithFallback(params.value)
       },

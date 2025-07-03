@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import CircularProgress from "@mui/material/CircularProgress";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
+import Chip from "@mui/material/Chip"
 
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
@@ -68,6 +69,41 @@ function MyQuoteEditPage() {
   };
   
   console.log("user",user.userType);
+
+  const statusTemplate=(params)=>{
+    const data = params.value || 'null';
+    const statusName = data.toLowerCase();
+    let chipColor;
+    switch(statusName){
+      case 'completed':
+      case 'confirmed':
+      case 'approved':
+        chipColor='success';
+        break;
+      case 'rejected': 
+        chipColor='error';
+        break;
+      case 'pending':
+        chipColor='warning';
+        break;
+      case 'on hold':
+        chipColor='info'
+        break;
+      case 'in-process':
+      case 'in process':
+        chipColor='secondary';
+        break;
+      case 'in progress':
+      case 'inprogress':
+        chipColor='primary'
+        break;
+      default:
+        chipColor='light';
+        break;
+    }
+    return <Chip label={data} color={chipColor} sx={{fontSize:'12px'}}/>
+
+  }
   // Define column sets for each booking type
 const columnsByType = {
   FlightBookings: [
@@ -106,7 +142,7 @@ const columnsByType = {
   { field: "infants", headerName: "Infants", width: 100 },
   { field: "childrenAges", headerName: "Children Ages", width: 140 },
   { field: "mobileNumber", headerName: "Mobile Number", width: 150 },
-  { field: "bookingStatus", headerName: "Booking Status", width: 140 },
+  { field: "bookingStatus", headerName: "Booking Status", width: 140 ,renderCell:statusTemplate},
   { field: "remarks", headerName: "Remarks", width: 200 },
   
   createDateColumn('createdAt', 'Created At'),
@@ -148,7 +184,7 @@ const columnsByType = {
     { field: "AgeOfChildren", headerName: "Age Of Children", width: 150 },
     { field: "BudgetRange", headerName: "Budget Range", width: 130 },
     { field: "MealPlan", headerName: "Meal Plan", width: 120 },
-    { field: "BookingStatus", headerName: "Booking Status", width: 130 },
+    { field: "BookingStatus", headerName: "Booking Status", width: 130,renderCell:statusTemplate },
     { field: "Remarks", headerName: "Remarks", width: 200 },
     
     createDateColumn('CreatedOn', 'Created On'),
@@ -170,7 +206,7 @@ const columnsByType = {
     { field: "ChildrenAges", headerName: "Children Ages", width: 150 },
     { field: "Budget", headerName: "Budget", width: 120 },
     { field: "MealPlan", headerName: "Meal Plan", width: 120 },
-    { field: "Status", headerName: "Status", width: 120 },
+    { field: "Status", headerName: "Status", width: 120,renderCell:statusTemplate },
    
     { field: "Remarks", headerName: "Remarks", width: 150 },
    
@@ -191,7 +227,7 @@ const columnsByType = {
     { field: "infants", headerName: "Infants", width: 100 },
     { field: "children_ages", headerName: "Children Ages", width: 150 },
     { field: "mobile_number", headerName: "Mobile Number", width: 150 },
-    { field: "visa_status", headerName: "Status", width: 120 },
+    { field: "visa_status", headerName: "Status", width: 120,renderCell:statusTemplate },
     { field: "remarks", headerName: "Remarks", width: 150 },
   
     createDateColumn('created_on', 'Created On'),

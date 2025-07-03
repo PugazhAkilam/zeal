@@ -11,7 +11,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Stack from '@mui/material/Stack';
 import axios from 'axios';
-import { useTheme } from '../../theme/ThemeContext'; // Import the theme context
+import { useTheme } from '../../context/ThemeContext'; // Import the theme context
 const apiurl=import.meta.env.VITE_API_URL;
 
 // Dynamic theme import

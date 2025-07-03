@@ -14,10 +14,10 @@ import {
   Legend,
 } from 'chart.js';
 import { FaShoppingCart, FaBox, FaUsers, FaCog, FaChartLine } from 'react-icons/fa';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
 import axios from 'axios';
-import { useBooking } from '../../hooks/useBooking';
+import { useBooking } from '../hooks/useBooking';
 import CountUp from 'react-countup';
 ChartJS.register(
   CategoryScale,

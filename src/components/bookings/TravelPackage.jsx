@@ -6,7 +6,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { getStatusesByBookingType, getLocationsByBookingType } from '../service/status';
+import { getStatusesByBookingType, getLocationsByBookingType } from '../../service/status';
 const apiUrl=import.meta.env.VITE_API_URL;
 // ... existing code ...
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -300,6 +300,33 @@ function TravelPackage() {
         }
       }
     };
+    const handleCancel = () => {
+      // Check if we came from another page (like MyQuery)
+      const returnPath = sessionStorage.getItem('returnToLocation');
+      
+      if (isEditing) {
+        // If we have a return path, navigate back to it
+        navigate(returnPath);
+      }else{
+        setPackageType('Domestic');
+          setCheckInDate(null);
+          setCheckOutDate(null);
+          setSelectedCountries([]);
+          setSelectedCity('Delhi');
+          setHotelName('');
+          setHotelRating(5);
+          setAdults(1);
+          setChildren(0);
+          setInfants(0);
+          setChildrenAges('');
+          setBudget('');
+          setMobile(0);
+          setMealPlan('EP');
+          setBookingStatus('Pending');
+          setRemarks('');
+          setCustomerName('');
+      }
+    }
     return (
       <Container sx={{ p: 3,  mx: 'auto' }}>
       <Paper elevation={3} sx={{ p: 4 }}>
@@ -567,7 +594,7 @@ function TravelPackage() {
 
         <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
   <Grid item>
-    <Button variant="contained" color="error">
+    <Button variant="contained" color="error" onClick={handleCancel}>
       Cancel
     </Button>
   </Grid>

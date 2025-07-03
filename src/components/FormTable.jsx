@@ -4,17 +4,17 @@ import { DataGrid } from '@mui/x-data-grid';
 import Swal from 'sweetalert2';
 
 // Import custom components and services
-import FilterControls from '../Table/FilterControls';
-import { getColumnsForSourceType } from '../Table/tableColumns';
+import FilterControls from './Table/FilterControls';
+import { getColumnsForSourceType } from './Table/tableColumns';
 import { fetchBookings, fetchMyBookings,
    updateQueryStatus ,
-   fetchFlightBookingCities,fetchHotelBookingRooms} from '../../service/bookingService';
+   fetchFlightBookingCities,fetchHotelBookingRooms} from '../service/bookingService';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 const FormTable = () => {
   const [activeTab, setActiveTab] = useState(0); // 0 for All Bookings, 1 for My Bookings
   const [bookingType, setBookingType] = useState('all');
@@ -261,3 +261,152 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
 };
 
 export default FormTable;
+
+
+// import React, { useState } from 'react';
+// import {
+//   Box, Stack, Tabs, Tab, Dialog, DialogTitle,
+//   DialogContent, DialogActions, Button
+// } from '@mui/material';
+// import { DataGrid } from '@mui/x-data-grid';
+// import Swal from 'sweetalert2';
+
+// import FilterControls from './Table/FilterControls';
+// import { getColumnsForSourceType } from './Table/tableColumns';
+// import { useAuth } from '../context/AuthContext';
+// import useBookings, {
+//   updateBookingQueryStatus,
+//   useBookingDialog
+// } from '../hooks/useFormTable';
+
+// const FormTable = () => {
+//   const [activeTab, setActiveTab] = useState(0);
+//   const [bookingType, setBookingType] = useState('all');
+//   const [startDate, setStartDate] = useState(null);
+//   const [endDate, setEndDate] = useState(null);
+//   const [searchQuery, setSearchQuery] = useState('');
+//   const { user } = useAuth();
+
+//   const {
+//     rows, loading, queryByUserCode, hasInProcessQuery, refetch
+//   } = useBookings(bookingType, activeTab, startDate, endDate, searchQuery);
+
+//   const {
+//     dialogType, selectedBookingId, flightCities, hotelRooms,
+//     openDialog, setDialogType, setFlightCities, setHotelRooms
+//   } = useBookingDialog();
+
+//   const [dialogOpen, setDialogOpen] = useState(false);
+
+//   const handleTabChange = (_, newValue) => setActiveTab(newValue);
+
+//   const handleSearch = () => refetch();
+//   const handleClear = () => {
+//     setBookingType('all');
+//     setStartDate(null);
+//     setEndDate(null);
+//     setSearchQuery('');
+//     refetch();
+//   };
+
+//   const handleAddToQuery = async (rowData) => {
+//     try {
+//       const response = await updateBookingQueryStatus(rowData, 'IN PROGRESS');
+//       if (response.data.success) {
+//         refetch();
+//       }
+//     } catch (err) {
+//       Swal.fire({
+//         icon: 'error',
+//         title: 'Update Failed',
+//         text: err.response?.data?.message || 'Something went wrong',
+//         confirmButtonColor: '#d33'
+//       });
+//     }
+//   };
+
+//   const handleOpenDialogBox = async (rowData) => {
+//     await openDialog(rowData);
+//     setDialogOpen(true);
+//   };
+
+//   return (
+//     <Box sx={{ width: '100%', p: 2 }}>
+//       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+//         <Tabs value={activeTab} onChange={handleTabChange}>
+//           <Tab label="Pending Bookings" />
+//           <Tab label="My Pending Bookings" />
+//           {user && (user.userType == 1 || user.userType == 2) && <Tab label="All Bookings" />}
+//         </Tabs>
+//       </Box>
+
+//       <Stack spacing={2}>
+//         <FilterControls
+//           bookingType={bookingType}
+//           setBookingType={setBookingType}
+//           startDate={startDate}
+//           setStartDate={setStartDate}
+//           endDate={endDate}
+//           setEndDate={setEndDate}
+//           searchQuery={searchQuery}
+//           setSearchQuery={setSearchQuery}
+//           handleSearch={handleSearch}
+//           handleClear={handleClear}
+//         />
+
+//         <DataGrid
+//           rows={rows}
+//           columns={getColumnsForSourceType(
+//             bookingType,
+//             rows,
+//             handleAddToQuery,
+//             handleOpenDialogBox,
+//             hasInProcessQuery
+//           )}
+//           pageSize={10}
+//           rowsPerPageOptions={[10, 25, 50]}
+//           autoHeight
+//           loading={loading}
+//           getRowId={(row) => row.UniqueId}
+//         />
+//       </Stack>
+
+//       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
+//         <DialogTitle>
+//           {dialogType === 'Flight' && `Flight Cities - Booking #${selectedBookingId}`}
+//           {dialogType === 'Hotel' && `Hotel Rooms - Booking #${selectedBookingId}`}
+//         </DialogTitle>
+//         <DialogContent>
+//           {dialogType === 'Flight' && (
+//             flightCities.length > 0 ? (
+//               <ul>
+//                 {flightCities.map((c, i) => (
+//                   <li key={c.CityId || i}>{c.CityOrder}. {c.FromCity} → {c.ToCity}</li>
+//                 ))}
+//               </ul>
+//             ) : <p>No Flight Cities Found</p>
+//           )}
+
+//           {dialogType === 'Hotel' && (
+//             hotelRooms.length > 0 ? (
+//               <ul>
+//                 {hotelRooms.map((r, i) => (
+//                   <li key={r.RoomId || i}>
+//                     Room {r.RoomNumber}: {r.Adults} Adults, {r.CWB} CWB, {r.CNB} CNB, {r.Infants} Infants
+//                   </li>
+//                 ))}
+//               </ul>
+//             ) : <p>No Hotel Rooms Found</p>
+//           )}
+//         </DialogContent>
+//         <DialogActions>
+//           <Button onClick={() => setDialogOpen(false)} color="primary" variant="contained">
+//             Close
+//           </Button>
+//         </DialogActions>
+//       </Dialog>
+//     </Box>
+//   );
+// };
+
+// export default FormTable;

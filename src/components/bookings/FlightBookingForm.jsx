@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import AddIcon from '@mui/icons-material/Add';
 const apiUrl=import.meta.env.VITE_API_URL;
-import { getAllRegions, getAllStatuses ,getStatusesByBookingType} from '../service/status';
+import { getAllRegions, getAllStatuses ,getStatusesByBookingType} from '../../service/status';
 // Add this import at the top
 import dayjs from 'dayjs';
 
@@ -34,9 +34,7 @@ const FlightBookingForm = () => {
   const [fareType, setFareType] = useState(bookingData?.fareType || 'Normal');
   const [departureDate, setDepartureDate] = useState(convertToDate(bookingData?.departureDate));
   const [returnDate, setReturnDate] = useState(convertToDate(bookingData?.returnDate));
-  const [segment1Date, setSegment1Date] = useState(convertToDate(bookingData?.segment1Date));
-  const [segment2Date, setSegment2Date] = useState(convertToDate(bookingData?.segment2Date));
-  const [segment3Date, setSegment3Date] = useState(convertToDate(bookingData?.segment3Date));
+
   const [adults, setAdults] = useState(bookingData?.adults || 1);
   const [children, setChildren] = useState(bookingData?.children || 0);
   const [infants, setInfants] = useState(bookingData?.infants || 0);
@@ -44,10 +42,14 @@ const FlightBookingForm = () => {
   const [mobileNumber, setMobileNumber] = useState(bookingData?.mobileNumber || '');
   const [customername, setCustomerName] = useState(bookingData?.customername || '');
   const [bookingStatus, setBookingStatus] = useState(bookingData?.bookingStatus || 'Pending');
-    // Add this with your other useState declarations (around line 40-45)
-    const [remarks, setRemarks] = useState(bookingData?.remarks || '');
+  const [tripTypeDetails, setTripTypeDetails] = useState(bookingData?.tripTypeDetails || '');
+  // Add this with your other useState declarations (around line 40-45)
+  const [remarks, setRemarks] = useState(bookingData?.remarks || '');
   const [statusOptions, setStatusOptions] = useState([]);
-  const [cityPairs, setCityPairs] = useState([{ from: '', to: '' }]);
+  
+  // Updated cityPairs state to include departureDate
+  const [cityPairs, setCityPairs] = useState([{ from: '', to: '', departureDate: null }]);
+  
   useEffect(() => {
     if (bookingData && bookingData.CityNames) {
       try {
@@ -57,10 +59,11 @@ const FlightBookingForm = () => {
           : bookingData.CityNames;
           
         if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
-          // Transform the data to match the cityPairs format
+          // Transform the data to match the cityPairs format including dates
           const formattedCityPairs = cityNamesData.map(city => ({
             from: city.FromCity,
-            to: city.ToCity
+            to: city.ToCity,
+            departureDate: city.departureDate ? dayjs(city.departureDate) : null
           }));
           
           setCityPairs(formattedCityPairs);
@@ -71,95 +74,108 @@ const FlightBookingForm = () => {
     }
   }, [bookingData]);
 
+  // Updated addCityPair function to include departureDate
   const addCityPair = () => {
     const lastPair = cityPairs[cityPairs.length - 1];
-    setCityPairs([...cityPairs, { from: lastPair.to, to: '' }]);
+    setCityPairs([...cityPairs, { 
+      from: lastPair.to, 
+      to: '', 
+      departureDate: null 
+    }]);
   };
+  
   console.log("render");
+  
+  // Reset form function
+  const resetForm = () => {
+    setTripType('Single');
+    setFareType('Normal');
+    setDepartureDate(null);
+    setReturnDate(null);
+    setAdults(1);
+    setChildren(0);
+    setInfants(0);
+    setChildrenAge('');
+    setMobileNumber('');
+    setCustomerName('');
+    setBookingStatus('Pending');
+    setRemarks('');
+    setCityPairs([{ from: '', to: '', departureDate: null }]);
+  };
   
   const handleCancel = () => {
     // Check if we came from another page (like MyQuery)
     const returnPath = sessionStorage.getItem('returnToLocation');
     
-    if (returnPath) {
+    if (isEditing) {
       // If we have a return path, navigate back to it
       navigate(returnPath);
     } else {
       // Otherwise, just reset the form
-      setTripType('Single');
-      setFareType('Normal');
-      setDepartureDate(null);
-      setReturnDate(null);
-      setSegment1Date(null);
-      setSegment2Date(null);
-      setSegment3Date(null);
-      setAdults(1);
-      setChildren(0);
-      setInfants(0);
-      setChildrenAge('');
-      setMobileNumber('');
-      setCustomerName('');
-      setBookingStatus('Pending');
-      
-      // Reset remarks field
-      const remarksField = document.querySelector('[name="remarks"]');
-      if (remarksField) remarksField.value = '';
-      
-      // Optionally, you could navigate to a different page
-      // navigate('/');
+      resetForm();
     }
   };
+  
   // Add these new state variables for city options
   const [fromCityOptions, setFromCityOptions] = useState([]);
   const [toCityOptions, setToCityOptions] = useState([]);
   
-      useEffect(()=>{
-  const getAllRegionsfetch=async()=>{
-    try{
-      const response=await getAllRegions();
-      if(response.success){
-        // Extract region names from the objects
-        const regionNames = response.data.map(region => region.Region_Name);
-        setFromCityOptions(regionNames);
-        setToCityOptions(regionNames);
-        // If we're editing and have city pairs, set the options to include them
-        if (isEditing && bookingData && bookingData.CityNames) {
-          const cityNamesData = typeof bookingData.CityNames === 'string'
-          ? JSON.parse(bookingData.CityNames)
-          : bookingData.CityNames;
+  useEffect(()=>{
+    const getAllRegionsfetch=async()=>{
+      try{
+        const response=await getAllRegions();
+        if(response.success){
+          // Extract region names from the objects
+          const regionNames = response.data.map(region => region.Region_Name);
+          setFromCityOptions(regionNames);
+          setToCityOptions(regionNames);
+          // If we're editing and have city pairs, set the options to include them
+          if (isEditing && bookingData && bookingData.CityNames) {
+            const cityNamesData = typeof bookingData.CityNames === 'string'
+            ? JSON.parse(bookingData.CityNames)
+            : bookingData.CityNames;
 
-          if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
-            const formattedCityPairs = cityNamesData.map(city => ({
-              from: city.FromCity,
-              to: city.ToCity 
-            }))
+            if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
+              const formattedCityPairs = cityNamesData.map(city => ({
+                from: city.FromCity,
+                to: city.ToCity,
+                departureDate: city.departureDate ? dayjs(city.departureDate) : null
+              }))
+            }
           }
         }
+
       }
+      catch(error){
+        console.error('Error fetching regions:',error);
+        toast.error('Failed to load regions');
+      }
+    };
+    getAllRegionsfetch();
+  },[]);
 
-    }
-    catch(error){
-      console.error('Error fetching regions:',error);
-      toast.error('Failed to load regions');
-    }
-  };
-  getAllRegionsfetch();
-      },[]);
-
-      console.log(fromCityOptions,toCityOptions,"fromto");
+  console.log(fromCityOptions,toCityOptions,"fromto");
       
   const handleCityChange = (index, field, value) => {
     const newCityPairs = [...cityPairs];
     newCityPairs[index][field] = value;
     setCityPairs(newCityPairs);
-    
-    // If the value is not in the options, add it to the options
-    if (field === 'from' && !fromCityOptions.includes(value) && value.trim() !== '') {
+
+    // Add to options if not already present (case insensitive)
+    if (field === 'from' && value.trim() !== '' && !fromCityOptions.some(opt => opt.toLowerCase() === value.toLowerCase())) {
       setFromCityOptions([...fromCityOptions, value]);
-    } else if (field === 'to' && !toCityOptions.includes(value) && value.trim() !== '') {
+    } else if (field === 'to' && value.trim() !== '' && !toCityOptions.some(opt => opt.toLowerCase() === value.toLowerCase())) {
       setToCityOptions([...toCityOptions, value]);
     }
   };
+
+  // New function to handle date changes for city pairs
+  const handleCityDateChange = (index, newDate) => {
+    const newCityPairs = [...cityPairs];
+    newCityPairs[index].departureDate = newDate;
+    setCityPairs(newCityPairs);
+  };
+      
   const handleSubmit = async () => {
     try {
       const formData = {
@@ -167,9 +183,6 @@ const FlightBookingForm = () => {
         fareType,
         departureDate,
         returnDate,
-        segment1Date,
-        segment2Date,
-        segment3Date,
         passengers: {
           adults,
           children,
@@ -179,7 +192,7 @@ const FlightBookingForm = () => {
         mobileNumber,
         customername,
         bookingStatus,
-        remarks: remarks, // Use the 
+        remarks: remarks,
         cityPairs  
       };
 
@@ -198,24 +211,10 @@ const FlightBookingForm = () => {
       }
       
       if (response.data.success) {
-        // Reset form fields or handle success
-        setTripType('Single');
-        setFareType('Normal');
-        setDepartureDate(null);
-        setReturnDate(null);
-        setSegment1Date(null);
-        setSegment2Date(null);
-        setSegment3Date(null);
-        setAdults(0);
-        setChildren(0);
-        setInfants(0);
-        setChildrenAge('');
-        setMobileNumber('');
-        setBookingStatus('Pending');
-        // Reset remarks field
-            // ... other state resets
-            setRemarks(''); // Reset remarks using the state setter
-            // Remove the DOM manipulation code for remarks
+        // Reset form fields
+        resetForm();
+        setFromCityOptions([]);
+        setToCityOptions([]);
         
         // Show success message
         toast.success(isEditing ? 'Booking updated successfully!' : 'Booking created successfully!');
@@ -264,7 +263,32 @@ const FlightBookingForm = () => {
     
     fetchStatusOptions();
   }, [hasLoaded]); // Add hasLoaded to dependencies
-
+  // Add this function after your state declarations
+  const fetchCustomerByMobile = async (mobile) => {
+    try {
+      // Check if the mobile number is exactly 10 digits
+      if (mobile.length !== 10) return;
+      
+      // Make API call to check if user exists with this mobile number
+      const response = await axios.get(`${apiUrl}/check-customer`, {
+        params: { mobileNumber: mobile },
+        withCredentials: true
+      });
+      
+      if (response.data.success && response.data.customer) {
+        // If customer exists, set the customer name
+        setCustomerName(response.data.customer.user_Name || '');
+      }
+      if(response.data.success===false){
+        toast.info(response.data.message);
+        setCustomerName('');
+      }
+    } catch (error) {
+      console.error('Error fetching customer details:', error);
+      // Don't show error to user, just silently fail
+      // This allows manual entry if lookup fails
+    }
+  };
   const datePickerProps = {
     slotProps: {
       textField: {
@@ -280,19 +304,36 @@ const FlightBookingForm = () => {
         <Typography variant="h6" gutterBottom>
           Flight Booking Form
         </Typography>
-        <Grid item xs={12}>
-          <TextField
-            fullWidth
-            label="Name"
-            placeholder="Enter Customer name"
-            margin="normal"
-            value={customername}
-            onChange={(e) => setCustomerName(e.target.value)}
-          />
-        </Grid>
-
       
-     
+        <Grid container spacing={4}>
+          <Grid item xs={6}>
+          <TextField
+              fullWidth
+              label="Mobile Number"
+              placeholder="90000 80000"
+              margin="normal"
+              value={mobileNumber}
+              onChange={(e) => {
+                setMobileNumber(e.target.value);
+                // Check if mobile number is 10 digits
+                if (e.target.value.length === 10) {
+                  // Fetch customer details by mobile number
+                  fetchCustomerByMobile(e.target.value);
+                }
+              }}
+            />
+          </Grid>
+          <Grid item xs={6}>
+            <TextField
+              fullWidth
+              label="Name"
+              placeholder="Enter Customer name"
+              margin="normal"
+              value={customername}
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </Grid>
+        </Grid>
 
         {/* Trip Type and Fare Type */}
         <Grid container spacing={4}>
@@ -311,35 +352,44 @@ const FlightBookingForm = () => {
             </FormControl>
           </Grid>
           <Grid item xs={6} sm={6}>
-            <FormControl fullWidth margin="normal">
-              <InputLabel>Fare Type</InputLabel>
-              <Select 
-                value={fareType}
-                onChange={(e) => setFareType(e.target.value)}
-                label="Fare Type"
-              >
-                <MenuItem value="Normal">Normal</MenuItem>
-                <MenuItem value="Refundable">Refundable</MenuItem>
-                <MenuItem value="Non-Refundable">Non-Refundable</MenuItem>
-              </Select>
-            </FormControl>
+            <Autocomplete
+              freeSolo
+              fullWidth
+              options={["Normal", "Refundable", "Non-Refundable"]}
+              value={fareType}
+              onChange={(event, newValue) => setFareType(newValue || "")}
+              onInputChange={(event, newInputValue) => {
+                if (event && event.type === 'change') {
+                  setFareType(newInputValue);
+                }
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Fare Type"
+                  margin="normal"
+                  fullWidth
+                />
+              )}
+            />
           </Grid>
         </Grid>
-        
-         
 
+        {/* Updated City Pairs with Date Fields */}
         {cityPairs.map((pair, index) => (
           <Grid container spacing={2} key={index} sx={{ mt: index > 0 ? 2 : 0 }}>
-            <Grid item xs={6}>
+            <Grid item xs={tripType==='Multicity'?4:6}>
               <Autocomplete
                 freeSolo
                 options={fromCityOptions}
-                value={pair.from}
-                onChange={(event, newValue) => handleCityChange(index, 'from', newValue || '')}
-                onInputChange={(event, newValue) => {
-                  if (event && event.type === 'blur' && newValue.trim() !== '') {
+                inputValue={pair.from}
+                onInputChange={(event, newValue, reason) => {
+                  if (reason !== 'reset') {
                     handleCityChange(index, 'from', newValue);
                   }
+                }}
+                onChange={(event, newValue) => {
+                  handleCityChange(index, 'from', newValue || '');
                 }}
                 renderInput={(params) => (
                   <TextField
@@ -352,16 +402,18 @@ const FlightBookingForm = () => {
                 )}
               />
             </Grid>
-            <Grid item xs={6}>
+            <Grid item xs={tripType==='Multicity'?4:6}>
               <Autocomplete
                 freeSolo
                 options={toCityOptions}
-                value={pair.to}
-                onChange={(event, newValue) => handleCityChange(index, 'to', newValue || '')}
-                onInputChange={(event, newValue) => {
-                  if (event && event.type === 'blur' && newValue.trim() !== '') {
+                inputValue={pair.to}
+                onInputChange={(event, newValue, reason) => {
+                  if (reason !== 'reset') {
                     handleCityChange(index, 'to', newValue);
                   }
+                }}
+                onChange={(event, newValue) => {
+                  handleCityChange(index, 'to', newValue || '');
                 }}
                 renderInput={(params) => (
                   <TextField
@@ -374,11 +426,29 @@ const FlightBookingForm = () => {
                 )}
               />
             </Grid>
+            <Grid item xs={4}>
+              {tripType==='Multicity' && 
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  label={`Departure Date ${index + 1}`}
+                  value={pair.departureDate}
+                  onChange={(newValue) => handleCityDateChange(index, newValue)}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      margin: 'normal',
+                    },
+                  }}
+                />
+              </LocalizationProvider>
+              }
+            
+            </Grid>
           </Grid>
         ))}
 
         {/* Add City Button for Multicity */}
-        {tripType === 'Multicity' && cityPairs[cityPairs.length - 1].to && (
+        {tripType === 'Multicity' && cityPairs[cityPairs.length - 1].departureDate && (
           <Button
             variant="outlined"
             onClick={addCityPair}
@@ -389,7 +459,7 @@ const FlightBookingForm = () => {
           </Button>
         )}
 
-        {/* Date Pickers */}
+        {/* Date Pickers for Single and Roundtrip */}
         <LocalizationProvider dateAdapter={AdapterDayjs}>
           {tripType === 'Single' && (
             <Grid container spacing={2}>
@@ -423,24 +493,6 @@ const FlightBookingForm = () => {
               </Grid>
             </Grid>
           )}
-          {tripType === 'Multicity' && (
-            <Grid container spacing={2}>
-              {[segment1Date, segment2Date, segment3Date].map((date, index) => (
-                <Grid item xs={4} key={index}>
-                  <DatePicker
-                    label={`Segment ${index + 1}`}
-                    value={date}
-                    onChange={(newValue) => {
-                      if (index === 0) setSegment1Date(newValue);
-                      if (index === 1) setSegment2Date(newValue);
-                      if (index === 2) setSegment3Date(newValue);
-                    }}
-                    {...datePickerProps}
-                  />
-                </Grid>
-              ))}
-            </Grid>
-          )}
         </LocalizationProvider>
 
         {/* Passenger Info */}
@@ -467,7 +519,7 @@ const FlightBookingForm = () => {
         </Grid>
 
         <Grid container spacing={2} sx={{ mt: 1 }}>
-          <Grid item xs={4}>
+          <Grid item xs={6}>
             <TextField
               fullWidth
               label="Age of Children"
@@ -477,40 +529,31 @@ const FlightBookingForm = () => {
               onChange={(e) => setChildrenAge(e.target.value)}
             />
           </Grid>
-          <Grid item xs={4}>
-            <TextField
-              fullWidth
-              label="Mobile Number"
-              placeholder="90000 80000"
-              margin="normal"
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value)}
-            />
-          </Grid>
-          <Grid item xs={4}>
-          <FormControl fullWidth margin="normal">
-      <InputLabel>Booking Status</InputLabel>
-      <Select 
-        value={bookingStatus}
-        onChange={(e) => setBookingStatus(e.target.value)}
-        label="Booking Status"
-      >
-        {statusOptions.length > 0 ? (
-          statusOptions.map((status) => (
-            <MenuItem key={status.Id} value={status.Stat_Desc}>
-              {status.Stat_Desc}
-            </MenuItem>
-          ))
-        ) : (
-          // Fallback to hardcoded values if API fails
-          [
-            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
-            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
-            <MenuItem key="completed" value="Completed">Completed</MenuItem>
-          ]
-        )}
-      </Select>
-    </FormControl>
+      
+          <Grid item xs={6}>
+            <FormControl fullWidth margin="normal">
+              <InputLabel>Booking Status</InputLabel>
+              <Select 
+                value={bookingStatus}
+                onChange={(e) => setBookingStatus(e.target.value)}
+                label="Booking Status"
+              >
+                {statusOptions.length > 0 ? (
+                  statusOptions.map((status) => (
+                    <MenuItem key={status.Id} value={status.Stat_Desc}>
+                      {status.Stat_Desc}
+                    </MenuItem>
+                  ))
+                ) : (
+                  // Fallback to hardcoded values if API fails
+                  [
+                    <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+                    <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+                    <MenuItem key="completed" value="Completed">Completed</MenuItem>
+                  ]
+                )}
+              </Select>
+            </FormControl>
           </Grid>
         </Grid>
 
@@ -526,6 +569,7 @@ const FlightBookingForm = () => {
           value={remarks}
           onChange={(e) => setRemarks(e.target.value)}
         />
+        
         {/* Update Buttons */}
         <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
           <Grid item>

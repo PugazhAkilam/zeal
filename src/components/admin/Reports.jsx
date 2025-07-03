@@ -47,11 +47,11 @@ const AdminDashboard = () => {
     });
     const data = response.data;
     setBookings(data);
-    const completed = data.filter(b => b.bookingStatus === 'Completed' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="Confirmed" || b.Status==="COMPLETED" || b.visa_status==="Approved").length;
-    const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending').length;
-    const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS' || b.visa_status==="In Process"||b.Status==='IN PROGRESS').length;
-    const onHold = data.filter(b => b.bookingStatus === 'ON HOLD' || b.visa_status==="ON HOLD"||b.Status==='ON HOLD').length;
-    const Cancelled = data.filter(b => b.bookingStatus === 'CANCELLED' ||b.Status==='CANCELLED'|| b.visa_status==="Rejected").length;
+    const completed = data.filter(b => b.BookingStatus === 'CONFIRMED' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="CONFIRMED" || b.Status==="COMPLETED" || b.visa_status==="APPROVED").length;
+    const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending' || b.BookingStatus ==='Pending').length;
+    const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS'||b.bookingStatus==='IN PROCESS'||b.BookingStatus==='IN PROGRESS'||b.BookingStatus==='IN PROCESS'|| b.visa_status==="IN PROCESS"||b.visa_status==="IN PROGRESS"||b.Status==='IN PROGRESS'||b.Status==='IN PROCESS').length;
+    const onHold = data.filter(b => b.bookingStatus === 'ON HOLD' ||b.BookingStatus ==="ON HOLD" || b.visa_status==="ON HOLD"||b.Status==='ON HOLD').length;
+    const Cancelled = data.filter(b => b.bookingStatus === 'CANCELLED' ||b.Status==='CANCELLED'||b.BookingStatus ==="CANCELLED"|| b.visa_status==="REJECTED").length;
     setBookingStats({ completed, pending,inProgress,onHold,Cancelled  });
   };
   console.log("bookings",bookings);
@@ -74,12 +74,10 @@ const AdminDashboard = () => {
       case 'on hold':
         chipColor='info'
         break;
-      case 'in-process':
       case 'in process':
         chipColor='secondary';
         break;
       case 'in progress':
-      case 'inprogress':
         chipColor='primary'
         break;
       default:
@@ -103,9 +101,9 @@ const AdminDashboard = () => {
   const rows=bookings.map((booking,index)=>({
     id:index+1,
     customer:booking.customername || booking.CustomerName || "null",
-    phNo:booking.mobilenumber || booking.mobile_number || booking.mobileNumber,
+    phNo:booking.mobilenumber || booking.mobile_number || booking.mobileNumber || "null",
     type: booking.type,
-    status:booking.bookingStatus || booking.BookingStatus ||booking.visa_status || booking.Status,
+    status:booking.bookingStatus || booking.BookingStatus ||booking.visa_status || booking.Status || "null",
     admin: booking.adminName,
     date: new Date(booking.createdAt || booking.CreatedOn || booking.created_on).toLocaleDateString()
   }))

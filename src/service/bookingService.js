@@ -1,13 +1,9 @@
-import axios from 'axios';
 
-const apiUrl = import.meta.env.VITE_API_URL;
+import api from './api';
 
 export const fetchBookings = async (params) => {
   try {
-    const response = await axios.get(`${apiUrl}/bookings/all`, {
-      params,
-      withCredentials: true
-    });
+    const response = await api.get(`/bookings/all`, {params});
     return response.data;
   } catch (error) {
     console.error('Error fetching bookings:', error);
@@ -20,12 +16,11 @@ export const fetchMyBookings = async (params) => {
   
   try {
     // We'll use the same endpoint but add a myBookings flag
-    const response = await axios.get(`${apiUrl}/bookings/mybooking`, {
+    const response = await api.get(`/bookings/mybooking`, {
       params: {
         ...params,
         myBookings: true // This flag will be used on the server to filter only user's bookings
-      },
-      withCredentials: true
+      }
     });
     return response.data;
   } catch (error) {
@@ -46,28 +41,20 @@ export const updateQueryStatus = async (rowData, queryStatus) => {
     tableName = 'TravelPackageBookings';
   }
 
-  return axios.put(
-    `${apiUrl}/bookings/query-status`,
-    {
+  return api.put(
+    `/bookings/query-status`,{
       tableName,
       bookingId: rowData.BookingId,
       queryStatus
-    },
-    {
-      withCredentials: true
     }
   );
 };
 
 export const fetchFlightBookingCities = async (bookingId) => {
-  return await axios.get(`${apiUrl}/status/flight-booking-cities/${bookingId}`,{
-    withCredentials: true
-  });
+  return await api.get(`/status/flight-booking-cities/${bookingId}`);
 };
 
 export const fetchHotelBookingRooms = async (bookingId) => {
-  return await axios.get(`${apiUrl}/status/hotel-booking-rooms/${bookingId}`,{
-    withCredentials: true
-  });
+  return await api.get(`/status/hotel-booking-rooms/${bookingId}`);
 };
 
