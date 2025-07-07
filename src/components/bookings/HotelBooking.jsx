@@ -19,8 +19,7 @@ function HotelBooking() {
   const location = useLocation();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
-  const [bookingId, setBookingId] = useState(null);
-  
+  const [bookingId, setBookingId] = useState(null); 
   const [checkInDate, setCheckInDate] = useState(null);
   const [checkOutDate, setCheckOutDate] = useState(null);
   const [bookingType, setBookingType] = useState('Domestic');
@@ -39,6 +38,7 @@ function HotelBooking() {
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [remarks, setRemarks] = useState('');
   const [selectedCities, setSelectedCities] = useState([]);
+  const[EditSelectedCities,setEditSelectedCities]=useState([]);
   // Add new state variables for dynamic location data
   const [countries, setCountries] = useState([]);
   const [domesticCities, setDomesticCities] = useState([]);
@@ -50,8 +50,10 @@ function HotelBooking() {
       // Initialize with the current selectedCity if it exists
       if (selectedCity) {
         setSelectedCities([selectedCity]);
+        console.log("selectedCity1",selectedCity);
       } else if (cityOptions.length > 0) {
         setSelectedCities([cityOptions[0]]);
+        console.log("selectedCity2",selectedCity);
       } else {
         setSelectedCities([]);
       }
@@ -207,49 +209,66 @@ function HotelBooking() {
     }
   }, [selectedCountry, bookingType, internationalData, domesticCities]);
 
-  
+  console.log("citiwes",EditSelectedCities)
 
   // Check if we're in edit mode and populate form fields
   useEffect(() => {
-    if (location.state && location.state.bookingData && location.state.isEditing) {
-      const bookingData = location.state.bookingData;
-      console.log('location.state.bookingData:', bookingData);
-      
-      setIsEditing(true);
-      setBookingId(bookingData.BookingId);
-      
-      // Set form fields based on booking data
+     
+    const fetchBookingById=async()=>{
+
+      console.log("location",location.state.bookingData);
+      if(location.state && location.state.bookingData.BookingId){
+        try{
+          const bookingId = location.state.bookingData?.BookingId || location.state.bookingData?.id;
+          const SourceType=location.state.bookingData.SourceType;
+          console.log("type",SourceType);
+          const response = await axios.get(`${apiUrl}/${SourceType}/bookings/${bookingId}`, {
+            withCredentials: true
+          });
+        //  console.log("response",response);
+          if (response.data && response.data.length > 0) {
+            const bookingData = response.data[0];
+
+           console.log("fetchedBooking",bookingData);
+            setIsEditing(true);
+            setBookingId(bookingData.BookingId);
+              // Set form fields based on booking data
+              if(SourceType==='Package'){
+                setPackageType(`Travel${SourceType}`);
+
+              }else{
+                setPackageType(`Hotel`);
+              }
+             
       setBookingType(bookingData.BookingType || bookingData.booking_type || 'Domestic');
       setSelectedCountry(bookingData.Country || bookingData.country || '');
-      setSelectedCity(bookingData.City || bookingData.city || indianCities[0]);
-      
-      // Handle dates with dayjs
-      if (bookingData.CheckInDate || bookingData.check_in_date) {
-        setCheckInDate(dayjs(bookingData.CheckInDate || bookingData.check_in_date));
-      }
-      
-      if (bookingData.CheckOutDate || bookingData.check_out_date) {
-        setCheckOutDate(dayjs(bookingData.CheckOutDate || bookingData.check_out_date));
-      }
-      
-      setHotelName(bookingData.HotelName || bookingData.hotel_name || '');
-      setHotelStarRating(bookingData.HotelStarRating || bookingData.hotel_star_rating || 5);
-      setAdults(bookingData.Adults || bookingData.adults || 1);
-      setChildren(bookingData.Children || bookingData.children || 0);
-      setInfants(bookingData.Infants || bookingData.infants || 0);
-      setAgeOfChildren(bookingData.AgeOfChildren || bookingData.age_of_children || '');
-      setBudgetRange(bookingData.BudgetRange || bookingData.budget_range || '');
-      setMealPlan(bookingData.MealPlan || bookingData.meal_plan || 'EP');
-      setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
-      setRemarks(bookingData.Remarks || bookingData.remarks || '');
-      setSellingPrice(bookingData.SellingPrice || bookingData.selling_price || 0);
-      setPrintPrice(bookingData.PrintPrice || bookingData.print_price || 0);
-      setCustomerName(bookingData.CustomerName || bookingData.customername || '');
-      setMobileNumber(bookingData.MobileNumber || bookingData.mobileNumber || '');
-      // Update rooms state if needed
-      // This is a simplified approach - you might need to adjust based on your data structure
-         // Update rooms state if needed
-         if (bookingData.RoomsJson) {
+      const cityValue = bookingData.City || bookingData.city || indianCities[0];
+      setEditSelectedCities(cityValue.includes(',') ? cityValue.split(',') : [cityValue]);
+        // Handle dates with dayjs
+        if (bookingData.CheckInDate || bookingData.check_in_date) {
+          setCheckInDate(dayjs(bookingData.CheckInDate || bookingData.check_in_date));
+        }
+        
+        if (bookingData.CheckOutDate || bookingData.check_out_date) {
+          setCheckOutDate(dayjs(bookingData.CheckOutDate || bookingData.check_out_date));
+        }
+        
+        setHotelName(bookingData.HotelName || bookingData.hotel_name || '');
+        setHotelStarRating(bookingData.HotelStarRating || bookingData.hotel_star_rating || 5);
+        setAdults(bookingData.Adults || bookingData.adults || 1);
+        setChildren(bookingData.Children || bookingData.children || 0);
+        setInfants(bookingData.Infants || bookingData.infants || 0);
+        setAgeOfChildren(bookingData.AgeOfChildren || bookingData.age_of_children || '');
+        setBudgetRange(bookingData.BudgetRange || bookingData.budget_range || '');
+        setMealPlan(bookingData.MealPlan || bookingData.meal_plan || 'EP');
+        setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
+        setRemarks(bookingData.Remarks || bookingData.remarks || '');
+        setSellingPrice(bookingData.SellingPrice || bookingData.selling_price || 0);
+        setPrintPrice(bookingData.PrintPrice || bookingData.print_price || 0);
+        setCustomerName(bookingData.CustomerName || bookingData.customername || '');
+        setMobileNumber(bookingData.MobileNumber || bookingData.mobileNumber || '');
+
+        if (bookingData.RoomsJson) {
           try {
             // Parse the RoomsJson string if it's a string
             const roomsData = typeof bookingData.RoomsJson === 'string' 
@@ -278,9 +297,18 @@ function HotelBooking() {
             }]);
           }
         }
+          }
+        }catch(error){
+          console.error('Error fetching booking by ID:', error);
+          toast.error('Failed to load booking details');
+        }
+      }
     }
-  }, [location]);
+    fetchBookingById();
+ 
+  }, []);
   console.log("bookingId:", bookingId);
+  console.log("city", selectedCity);
   
   // Modify handleSubmit to handle both create and update
   const handleSubmit = async () => {
@@ -308,12 +336,14 @@ function HotelBooking() {
       mobileNumber
     };
     
+  console.log("payload:", payload);
   
     try {
       let response;
       
       if (isEditing && bookingId) {
         // Update existing booking
+           
         response = await axios.put(`${apiUrl}/hotel/bookings/${bookingId}`, payload, {
           withCredentials: true
         });
@@ -461,6 +491,9 @@ function HotelBooking() {
               label="Mobile Number"
               placeholder="90000 80000"
               margin="normal"
+              InputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               value={mobileNumber}
               onChange={(e) => {
                 setMobileNumber(e.target.value);
@@ -479,6 +512,9 @@ function HotelBooking() {
               placeholder="Enter Customer name"
               margin="normal"
               value={customername}
+              InputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               onChange={(e) => setCustomerName(e.target.value)}
             />
           </Grid>
@@ -496,7 +532,9 @@ function HotelBooking() {
                  
                 }}
                 label="Hotel Or Package "
-              
+                inputProps={{
+                  readOnly: isEditing, // Make readonly when in editing mode
+                }}
               >
                 <MenuItem value="Hotel">Hotel</MenuItem>
                 <MenuItem value="TravelPackage">Package</MenuItem>
@@ -549,35 +587,49 @@ function HotelBooking() {
 
           {/* City */}
                   
-                   <Grid item xs={12} sm={6}>
-            <FormControl fullWidth margin="normal">
-              <InputLabel>City</InputLabel>
-              {packageType === 'TravelPackage' ? (
-                <Select
-                  multiple
-                  value={selectedCities}
-                  onChange={(e) => setSelectedCities(e.target.value)}
-                  label="City"
-                  disabled={bookingType === 'International' && !selectedCountry}
-                >
-                  {cityOptions.map((city) => (
-                    <MenuItem key={city} value={city}>{city}</MenuItem>
-                  ))}
-                </Select>
-              ) : (
-                <Select
-                  value={selectedCity}
-                  onChange={(e) => setSelectedCity(e.target.value)}
-                  label="City"
-                  disabled={bookingType === 'International' && !selectedCountry}
-                >
-                  {cityOptions.map((city) => (
-                    <MenuItem key={city} value={city}>{city}</MenuItem>
-                  ))}
-                </Select>
-              )}
-            </FormControl>
-          </Grid>
+          <Grid item xs={12} sm={6}>
+  <FormControl fullWidth margin="normal">
+    <InputLabel>City</InputLabel>
+    {packageType === 'TravelPackage' ? (
+      isEditing ? (
+        <Select
+          multiple
+          value={EditSelectedCities}
+          onChange={(e) => setEditSelectedCities(e.target.value)}
+          label="City"
+          disabled={bookingType === 'International' && !selectedCountry}
+        >
+          {cityOptions.map((city) => (
+            <MenuItem key={city} value={city}>{city}</MenuItem>
+          ))}
+        </Select>
+      ) : (
+        <Select
+          multiple
+          value={selectedCities}
+          onChange={(e) => setSelectedCities(e.target.value)}
+          label="City"
+          disabled={bookingType === 'International' && !selectedCountry}
+        >
+          {cityOptions.map((city) => (
+            <MenuItem key={city} value={city}>{city}</MenuItem>
+          ))}
+        </Select>
+      )
+    ) : (
+      <Select
+        value={selectedCity}
+        onChange={(e) => setSelectedCity(e.target.value)}
+        label="City"
+        disabled={bookingType === 'International' && !selectedCountry}
+      >
+        {cityOptions.map((city) => (
+          <MenuItem key={city} value={city}>{city}</MenuItem>
+        ))}
+      </Select>
+    )}
+  </FormControl>
+</Grid>
         </Grid>
 
         {/* Check-in and Check-out Dates */}

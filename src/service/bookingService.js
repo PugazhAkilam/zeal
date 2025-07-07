@@ -37,7 +37,10 @@ export const updateQueryStatus = async (rowData, queryStatus) => {
     tableName = 'FlightBookings';
   } else if (rowData.SourceType === 'Hotel') {
     tableName = 'HotelBookings';
-  } else if (rowData.SourceType === 'TravelPackage') {
+  } else if (rowData.SourceType === 'Package') {
+    tableName = 'packagebooking';
+  }
+    else if (rowData.SourceType === 'TravelPackage') {
     tableName = 'TravelPackageBookings';
   }
 
@@ -54,7 +57,10 @@ export const fetchFlightBookingCities = async (bookingId) => {
   return await api.get(`/status/flight-booking-cities/${bookingId}`);
 };
 
-export const fetchHotelBookingRooms = async (bookingId) => {
-  return await api.get(`/status/hotel-booking-rooms/${bookingId}`);
+export const fetchHotelBookingRooms = async (bookingId,sourceType) => {
+  return await api.get(`/status/hotel-booking-rooms/${bookingId}`,{ sourceType });
+};
+export const fetchPackageBookingRooms = async (bookingId,sourceType) => {
+  return await api.get(`/status/package-booking-rooms/${bookingId}`,{ sourceType });
 };
 

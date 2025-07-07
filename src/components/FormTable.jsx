@@ -8,13 +8,15 @@ import FilterControls from './Table/FilterControls';
 import { getColumnsForSourceType } from './Table/tableColumns';
 import { fetchBookings, fetchMyBookings,
    updateQueryStatus ,
-   fetchFlightBookingCities,fetchHotelBookingRooms} from '../service/bookingService';
+   fetchFlightBookingCities,fetchHotelBookingRooms,
+   fetchPackageBookingRooms} from '../service/bookingService';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 const FormTable = () => {
   const [activeTab, setActiveTab] = useState(0); // 0 for All Bookings, 1 for My Bookings
   const [bookingType, setBookingType] = useState('all');
@@ -30,30 +32,102 @@ const [flightCities, setFlightCities] = useState([]);
 const [selectedBookingId, setSelectedBookingId] = useState(null);
 const [hotelRooms, setHotelRooms] = useState([]);
 const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
-
+const { user, loading: authLoading, error: authError } = useAuth();
   
-
+const navigate = useNavigate();
   const handleAddToQuery = async (rowData) => {
-    try {
-      const response = await updateQueryStatus(rowData, 'IN PROGRESS');
-      
-      if (response.data.success) {
-        console.log('Query status updated successfully');
-        // Optionally refresh data
-        fetchBookingsData();
+    console.log("rowData",rowData);
+    sessionStorage.setItem('returnToLocation', window.location.pathname);
+   
+    
+    // Navigate based on booking type
+    if (rowData.SourceType=== "Flight") {
+      if(user.userType===2){
+        navigate('/admin/flight', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
+      }else if(user.userType===3){
+        navigate('/anchor/flight', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
       }
-    } catch (error) {
-      console.error('Error updating query status:', error);
+    } else if ((rowData.SourceType === "Hotel"||(rowData.SourceType === "Package"))) {
+      if(user.userType===2){
+        navigate('/admin/hotel', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true,
+            sourceType:rowData.SourceType
+          } 
+        });
+      }else if(user.userType===3){
+        navigate('/anchor/hotel', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true,
+            sourceType:rowData.SourceType
+          } 
+        });
+      }
+    } else if (rowData.SourceType=== "TravelPackage") {
+      if(user.userType===2){
+        navigate('/admin/travel', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
+      }else if(user.userType===3){
+        navigate('/anchor/travel', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
+      }
+    } else if (rowData.SourceType=== "Visa") {
+      if(user.userType===2){
+        navigate('/admin/visa', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
+      }else if(user.userType===3){
+        navigate('/anchor/visa', { 
+          state: { 
+            bookingData:rowData,
+            isEditing: true
+          } 
+        });
+      }
+    } 
+    // try {
+    //   const response = await updateQueryStatus(rowData, 'IN PROGRESS');
       
-      const msg = error.response?.data?.message || 'Something went wrong';
+    //   if (response.data.success) {
+    //     console.log('Query status updated successfully');
+    //     // Optionally refresh data
+    //     fetchBookingsData();
+    //   }
+    // } catch (error) {
+    //   console.error('Error updating query status:', error);
       
-      Swal.fire({
-        icon: 'error',
-        title: 'Update Failed',
-        text: msg,
-        confirmButtonColor: '#d33'
-      });
-    }
+    //   const msg = error.response?.data?.message || 'Something went wrong';
+      
+    //   Swal.fire({
+    //     icon: 'error',
+    //     title: 'Update Failed',
+    //     text: msg,
+    //     confirmButtonColor: '#d33'
+    //   });
+    // }
   };
    console.log('flightCities:', flightCities);
    
@@ -73,7 +147,17 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
         }
       } else if (rowData.SourceType === 'Hotel') {
         setDialogType('Hotel');
-        const response = await fetchHotelBookingRooms(rowData.BookingId);
+        const response = await fetchHotelBookingRooms(rowData.BookingId,rowData.SourceType);
+        if (Array.isArray(response.data)) {
+          setHotelRooms(response.data);
+        } else {
+          setHotelRooms([]);
+        }
+      }else if (rowData.SourceType === 'Package') {
+        setDialogType('Package');
+        console.log("sdfdsf",rowData.SourceType);
+        
+        const response = await fetchPackageBookingRooms(rowData.BookingId,rowData.SourceType);
         if (Array.isArray(response.data)) {
           setHotelRooms(response.data);
         } else {
@@ -151,7 +235,7 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
     setActiveTab(newValue);
   };
   console.log("activeTab:", activeTab);
-  const { user, loading: authLoading, error: authError } = useAuth();
+ 
   console.log(user);
   
   return (
@@ -221,7 +305,7 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
           <ul>
             {flightCities.map((city, index) => (
               <li key={city.CityId || index}>
-                {city.CityOrder}. {city.FromCity} → {city.ToCity}
+                {city.CityOrder}. {city.FromCity} → {city.ToCity}  ({(city.DepartureDate)||(city.ReturnDate)})
               </li>
             ))}
           </ul>
@@ -243,6 +327,21 @@ const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
           </ul>
         ) : (
           <p>No Hotel Rooms Found</p>
+        )}
+      </>
+    )}
+      {dialogType === 'Package' && (
+      <>
+        {hotelRooms.length > 0 ? (
+          <ul>
+            {hotelRooms.map((room, index) => (
+              <li key={room.RoomId || index}>
+                Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No Package Rooms Found</p>
         )}
       </>
     )}

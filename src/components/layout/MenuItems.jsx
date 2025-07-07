@@ -59,7 +59,7 @@ export const getMenuItems = (user,loading) => {
         { text: 'Customer Query', icon: <ManageAccountsIcon />, path: '/admin/users' },
       
         { text: 'Anchor Reports', icon: <SummarizeIcon />, path: '/admin/reports' },
-        { text: 'Admin Management', icon: <ManageAccountsIcon />, path: '/admin/adminmanagement' },
+        // { text: 'Admin Management', icon: <ManageAccountsIcon />, path: '/admin/adminmanagement' },
         { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
         
       ];
@@ -70,7 +70,7 @@ export const getMenuItems = (user,loading) => {
         { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
         // { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
-        { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
+        // { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
         { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
       ];

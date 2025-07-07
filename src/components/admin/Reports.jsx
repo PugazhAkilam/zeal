@@ -140,7 +140,8 @@ const AdminDashboard = () => {
             <MenuItem value="Flight">Flight</MenuItem>
             <MenuItem value="Hotel">Hotel</MenuItem>
             <MenuItem value="Visa">Visa</MenuItem>
-            <MenuItem value="TravelPackage">Travel Package</MenuItem>
+            <MenuItem value="Package">Package</MenuItem>
+            {/* <MenuItem value="TravelPackage">Travel Package</MenuItem> */}
           </Select>
         </FormControl>
       </Box>

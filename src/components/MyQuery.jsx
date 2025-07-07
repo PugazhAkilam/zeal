@@ -54,7 +54,7 @@ import { fetchFlightBookingCities, fetchHotelBookingRooms } from "../service/boo
 
 function MyQuoteEditPage() {
 
-  
+  const [packageRooms, setPackageRooms] = useState([]);
   const [mainTab, setMainTab] = useState("FlightBookings");
   const [subTab, setSubTab] = useState("All");
   const [bookingData, setBookingData] = useState([]);
@@ -114,9 +114,9 @@ const columnsByType = {
   // Correct format for date columns
   createDateColumn('departureDate', 'Departure Date'),
   createDateColumn('returnDate', 'Return Date'),
-  createDateColumn('segment1Date', 'Segment 1 Date'),
-  createDateColumn('segment2Date', 'Segment 2 Date'),
-  createDateColumn('segment3Date', 'Segment 3 Date'),
+  // createDateColumn('segment1Date', 'Segment 1 Date'),
+  // createDateColumn('segment2Date', 'Segment 2 Date'),
+  // createDateColumn('segment3Date', 'Segment 3 Date'),
   {
     field: 'fromToAddress',
     headerName: 'From-To Address',
@@ -190,6 +190,63 @@ const columnsByType = {
     createDateColumn('CreatedOn', 'Created On'),
  
     
+  ], PackageBookings: [
+    { field: "BookingId", headerName: "Booking ID", width: 100 },
+    { field: "BookingType", headerName: "Booking Type", width: 150 },
+    { field: "Country", headerName: "Country", width: 120 },
+    { field: "City", headerName: "City", width: 120 },
+    createDateColumn('CheckInDate', 'Check-In Date'),
+    createDateColumn('CheckOutDate', 'Check Out Date'),
+    {
+      field: 'fromToAddress',
+      headerName: 'From-To Address',
+      width: 150,
+      sortable: false,
+      filterable: false,
+      renderCell: (params) => (
+        <div
+          style={{
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+          onClick={() => {
+            console.log("params", params.row);
+            
+            setSelectedBookingId(params.row.BookingId);
+            setDialogType('Package');
+            try {
+              const roomsData = typeof params.row.RoomsJson === 'string' 
+                ? JSON.parse(params.row.RoomsJson) 
+                : params.row.RoomsJson;
+              setPackageRooms(Array.isArray(roomsData) ? roomsData : []);
+            } catch (error) {
+              console.error("Error parsing RoomsJson:", error);
+              setPackageRooms([]);
+            }
+            setDialogOpen(true);
+          }}
+
+        >
+         <RoomIcon style={{ fontSize: '1.2rem', color: '#1976d2' }} />
+         <span style={{ fontSize: '1rem' }}>Room</span>
+        </div>
+      )},
+    { field: "HotelName", headerName: "Hotel Name", width: 150 },
+    { field: "HotelStarRating", headerName: "Hotel Star Rating", width: 150 },
+    { field: "Adults", headerName: "Adults", width: 80 },
+    { field: "Children", headerName: "Children", width: 80 },
+    { field: "Infants", headerName: "Infants", width: 80 },
+    { field: "AgeOfChildren", headerName: "Age Of Children", width: 150 },
+    { field: "BudgetRange", headerName: "Budget Range", width: 130 },
+    { field: "MealPlan", headerName: "Meal Plan", width: 120 },
+    { field: "BookingStatus", headerName: "Booking Status", width: 130,renderCell:statusTemplate },
+    { field: "Remarks", headerName: "Remarks", width: 200 },
+    
+    createDateColumn('CreatedOn', 'Created On'),
+ 
+    
   ],
   TravelPackageBookings:[
     { field: "BookingId", headerName: "Booking ID", width: 100 },
@@ -243,11 +300,14 @@ const columnsByType = {
   const [flightCities, setFlightCities] = useState([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [hotelRooms, setHotelRooms] = useState([]);
-   
 
+
+  console.log("packageRooms",packageRooms);
+  
   console.log("selectedBookingId",selectedBookingId);
   
   const handleOpenDialogBox = async (rowData) => {
+    console.log('Opening dialog box for row:', rowData);
     try {
       console.log('Opening dialog box for row:', rowData);
   
@@ -261,7 +321,7 @@ const columnsByType = {
         } else {
           setFlightCities([]);
         }
-      } else if (rowData.bookingname === 'hotel') {
+      }  else if (rowData.bookingname === 'hotel') {
         setDialogType('Hotel');
         const response = await fetchHotelBookingRooms(rowData.BookingId);
         if (Array.isArray(response.data)) {
@@ -269,7 +329,9 @@ const columnsByType = {
         } else {
           setHotelRooms([]);
         }
-      } else {
+      }
+      
+      else {
         setDialogType('');
         setFlightCities([]);
         setHotelRooms([]);
@@ -310,19 +372,36 @@ const columnsByType = {
       if(user.userType===2){
         navigate('/admin/hotel', { 
           state: { 
-            bookingData: params.row,
+            bookingData: {...params.row,SourceType:'Hotel'},
             isEditing: true
           } 
         });
       }else if(user.userType===3){
         navigate('/anchor/hotel', { 
           state: { 
-            bookingData: params.row,
+            bookingData: {...params.row,SourceType:'Hotel'},
             isEditing: true
           } 
         });
       }
-    } else if (mainTab === "TravelPackageBookings") {
+    }else if (mainTab === "PackageBookings") {
+      if(user.userType===2){
+        navigate('/admin/hotel', { 
+          state: { 
+            bookingData: {...params.row,SourceType:'Package'},
+            isEditing: true
+          } 
+        });
+      }else if(user.userType===3){
+        navigate('/anchor/hotel', { 
+          state: { 
+            bookingData: {...params.row,SourceType:'Package'},
+            isEditing: true
+          } 
+        });
+      }
+    } 
+     else if (mainTab === "TravelPackageBookings") {
       if(user.userType===2){
         navigate('/admin/travel', { 
           state: { 
@@ -554,7 +633,8 @@ const columnsByType = {
             <TabList onChange={handleMainTabChange} aria-label="Main Tabs">
               <Tab label="Flight" value="FlightBookings" />
               <Tab label="Hotel" value="HotelBookings" />
-              <Tab label="Travel Booking" value="TravelPackageBookings" />
+              <Tab label="Package" value="PackageBookings" />
+              {/* <Tab label="Travel Booking" value="TravelPackageBookings" /> */}
               <Tab label="Visa" value="VisaProcess" />
             </TabList>
           </Box>
@@ -622,6 +702,7 @@ const columnsByType = {
   <DialogTitle>
     {dialogType === 'Flight' && `Flight Cities - Booking #${selectedBookingId}`}
     {dialogType === 'Hotel' && `Hotel Rooms - Booking #${selectedBookingId}`}
+    {dialogType === 'Package' && `Package Rooms - Booking #${selectedBookingId}`}
   </DialogTitle>
   <DialogContent>
     {dialogType === 'Flight' && (
@@ -630,7 +711,7 @@ const columnsByType = {
           <ul>
             {flightCities.map((city, index) => (
               <li key={city.CityId || index}>
-                {city.CityOrder}. {city.FromCity} → {city.ToCity}
+                {city.CityOrder}. {city.FromCity} → {city.ToCity} ({(city.DepartureDate)||(city.ReturnDate)})
               </li>
             ))}
           </ul>
@@ -652,6 +733,21 @@ const columnsByType = {
           </ul>
         ) : (
           <p>No Hotel Rooms Found</p>
+        )}
+      </>
+    )}
+     {dialogType === 'Package' && (
+      <>
+        {packageRooms.length > 0 ? (
+          <ul>
+            {packageRooms.map((room, index) => (
+              <li key={room.RoomId || index}>
+                Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No Package Rooms Found</p>
         )}
       </>
     )}

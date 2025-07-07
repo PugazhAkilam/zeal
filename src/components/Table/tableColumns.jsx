@@ -337,6 +337,32 @@ const formatDate = (value) => {
           common.createdOnColumn,
           common.remarksColumn
         ];
+        case 'package':
+          return [
+            common.indexColumn,
+            common.addToQueryColumn,
+            common.userCodeColumn,
+            common.sourceTypeColumn,
+            common.customername,
+            common.mobileColumn,
+            travel.packageTypeColumn,
+            hotel.countriesColumn,
+            hotel.cityColumn,
+            common.bookingStatusColumn,
+            hotel.hotelNameColumn,
+            hotel.rooms,
+            hotel.hotelRatingColumn,
+            common.adultsColumn,
+            common.childrenColumn,
+            common.infantsColumn,
+            common.childrenAgesColumn,
+            common.budgetColumn,
+            hotel.checkInDateColumn,
+            hotel.checkOutDateColumn,
+            hotel.mealplanColumn,
+            common.createdOnColumn,
+            common.remarksColumn
+          ];
   
       case 'travelpackage':
         return [

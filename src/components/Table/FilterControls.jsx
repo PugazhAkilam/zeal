@@ -27,9 +27,22 @@ const FilterControls = ({
         <ToggleButton value="all">All</ToggleButton>
         <ToggleButton value="flight">Flight</ToggleButton>
         <ToggleButton value="hotel">Hotel</ToggleButton>
-        <ToggleButton value="travelpackage">Travel</ToggleButton>
+        <ToggleButton value="package">Package</ToggleButton>
+        {/* <ToggleButton value="travelpackage">Travel</ToggleButton> */}
         <ToggleButton value="visa">Visa</ToggleButton>
       </ToggleButtonGroup>
+      <TextField
+        label="Mobile Number or Customer Name"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Enter mobile number or name"
+      onKeyDown={(e)=>{
+        if(e.key==='Enter'){
+          handleSearch();
+        }
+      }}
+    
+      />
 
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DatePicker

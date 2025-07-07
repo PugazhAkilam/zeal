@@ -22,7 +22,7 @@ const FlightBookingForm = () => {
   const { bookingData, isEditing } = location.state || { bookingData: null, isEditing: false };
     
      console.log("bookingData",bookingData);
-     
+    
   // Convert string dates to dayjs objects
   const convertToDate = (dateString) => {
     if (!dateString) return null;
@@ -50,29 +50,67 @@ const FlightBookingForm = () => {
   // Updated cityPairs state to include departureDate
   const [cityPairs, setCityPairs] = useState([{ from: '', to: '', departureDate: null }]);
   
+  // Add this useEffect after your other useEffect hooks
   useEffect(() => {
-    if (bookingData && bookingData.CityNames) {
-      try {
-        // Parse the CityNames string if it's a string
-        const cityNamesData = typeof bookingData.CityNames === 'string' 
-          ? JSON.parse(bookingData.CityNames) 
-          : bookingData.CityNames;
+    const fetchBookingById = async () => {
+      // Only fetch if we have a BookingId
+      if (bookingData?.BookingId || bookingData?.id) {
+        try {
+          const bookingId = bookingData?.BookingId || bookingData?.id;
+          const response = await axios.get(`${apiUrl}/flight/bookings/${bookingId}`, {
+            withCredentials: true
+          });
+          console.log("response",response);
           
-        if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
-          // Transform the data to match the cityPairs format including dates
-          const formattedCityPairs = cityNamesData.map(city => ({
-            from: city.FromCity,
-            to: city.ToCity,
-            departureDate: city.departureDate ? dayjs(city.departureDate) : null
-          }));
-          
-          setCityPairs(formattedCityPairs);
+          if (response.data.success && response.data.bookings.length > 0) {
+            const fetchedBooking = response.data.bookings[0];
+            
+            // Update all the form fields with the fetched data
+            setTripType(fetchedBooking.tripType || 'Single');
+            setFareType(fetchedBooking.fareType || 'Normal');
+            setDepartureDate(convertToDate(fetchedBooking.departureDate));
+            setReturnDate(convertToDate(fetchedBooking.returnDate));
+            setAdults(fetchedBooking.adults || 1);
+            setChildren(fetchedBooking.children || 0);
+            setInfants(fetchedBooking.infants || 0);
+            setChildrenAge(fetchedBooking.childrenAges || '');
+            setMobileNumber(fetchedBooking.mobileNumber || '');
+            setCustomerName(fetchedBooking.customername || '');
+            setBookingStatus(fetchedBooking.bookingStatus || 'Pending');
+            setRemarks(fetchedBooking.remarks || '');
+            
+            // Handle city pairs if available
+            if (fetchedBooking.CityNames) {
+              try {
+                const cityNamesData = typeof fetchedBooking.CityNames === 'string' 
+                  ? JSON.parse(fetchedBooking.CityNames) 
+                  : fetchedBooking.CityNames;
+                  
+                if (Array.isArray(cityNamesData) && cityNamesData.length > 0) {
+                  const formattedCityPairs = cityNamesData.map(city => ({
+                    from: city.FromCity,
+                    to: city.ToCity,
+                    departureDate: city.departureDate ? dayjs(city.departureDate) : null
+                  }));
+                  
+                  setCityPairs(formattedCityPairs);
+                }
+              } catch (error) {
+                console.error('Error parsing city pairs data:', error);
+              }
+            }
+            
+            toast.success('Booking data loaded successfully');
+          }
+        } catch (error) {
+          console.error('Error fetching booking by ID:', error);
+          toast.error('Failed to load booking data');
         }
-      } catch (error) {
-        console.error('Error parsing city pairs data:', error);
       }
-    }
-  }, [bookingData]);
+    };
+    
+    fetchBookingById();
+  }, [bookingData?.BookingId, bookingData?.id, apiUrl]);
 
   // Updated addCityPair function to include departureDate
   const addCityPair = () => {
@@ -197,10 +235,11 @@ const FlightBookingForm = () => {
       };
 
       let response;
+      console.log("formdata",formData);
       
       if (isEditing && bookingData) {
         // Update existing booking
-        response = await axios.put(`${apiUrl}/flight/bookings/${bookingData.id}`, formData, {
+        response = await axios.put(`${apiUrl}/flight/bookings/${bookingData.BookingId||bookingData.id}`, formData, {
           withCredentials: true
         });
       } else {
@@ -312,6 +351,9 @@ const FlightBookingForm = () => {
               label="Mobile Number"
               placeholder="90000 80000"
               margin="normal"
+              inputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               value={mobileNumber}
               onChange={(e) => {
                 setMobileNumber(e.target.value);
@@ -327,6 +369,9 @@ const FlightBookingForm = () => {
             <TextField
               fullWidth
               label="Name"
+              inputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               placeholder="Enter Customer name"
               margin="normal"
               value={customername}

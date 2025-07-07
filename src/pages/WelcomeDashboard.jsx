@@ -60,7 +60,7 @@ const WelcomeDashboard = () => {
   }
 
   if (authError || bookingError) {
-    return <Box sx={{ p: 4, color: 'error.main' }}>Error: {authError || bookingError}</Box>;
+    return <Box sx={{ p: 4, color: 'error.main' }}>Errorrrrr: {authError || bookingError}</Box>;
   }
 
   if (!user) {

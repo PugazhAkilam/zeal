@@ -28,7 +28,7 @@ export const useBooking = () => {
       const bookings = response.data.data;
       
       // Process data for bar chart
-      const bookingTypes = ['Flight', 'Hotel', 'TravelPackage', 'Visa'];
+      const bookingTypes = ['Flight', 'Hotel', 'TravelPackage', 'Visa','Package'];
       const typeCount = bookingTypes.map(type => 
         bookings.filter(booking => booking.SourceType === type).length
       );

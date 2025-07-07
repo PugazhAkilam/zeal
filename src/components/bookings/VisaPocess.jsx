@@ -96,9 +96,11 @@ function VisaPocess() {
     if (location.state && location.state.bookingData && location.state.isEditing) {
       const bookingData = location.state.bookingData;
       setIsEditing(true);
-      setBookingId(bookingData.BookingId);
+      setBookingId(bookingData.BookingId || bookingData.visa_id);
        
       console.log("bookingData",bookingData);
+      console.log("edit",isEditing);
+      
         
       // Set form fields based on booking data
       if (bookingData.Countries || bookingData.countries) {
@@ -109,7 +111,7 @@ function VisaPocess() {
       setVisaType(bookingData.VisaType || bookingData.visa_type || '');
       
       // Handle travel date with dayjs
-      if (bookingData.TravelDate || bookingData.travel_date) {
+      if (bookingData.TravelDate || bookingData.travel_date||bookingData.DepartureDate) {
         setTravelDate(dayjs(bookingData.TravelDate || bookingData.travel_date));
       }
       
@@ -121,7 +123,7 @@ function VisaPocess() {
       setVisaStatus(bookingData.VisaStatus || bookingData.visa_status || '');
       setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
       setRemarks(bookingData.Remarks || bookingData.remarks || '');
-      setCustomerName(bookingData.CustomerName || bookingData.customer_name || '');
+      setCustomerName(bookingData.CustomerName || bookingData.customername || '');
     }
   }, [location]);
    
@@ -254,7 +256,9 @@ function VisaPocess() {
               fullWidth
               label="Mobile Number"
               placeholder="90000 80000"
-            
+              InputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               value={mobileNumber}
               onChange={(e) => {
                 setMobileNumber(e.target.value);
@@ -271,7 +275,9 @@ function VisaPocess() {
               fullWidth
               label="Name"
               placeholder="Enter Customer name"
-           
+              InputProps={{
+                readOnly: isEditing, // Make readonly when in editing mode
+              }}
               value={customername}
               onChange={(e) => setCustomerName(e.target.value)}
             />
