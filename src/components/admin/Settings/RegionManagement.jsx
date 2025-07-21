@@ -27,6 +27,8 @@ const AddRegionForm=()=>{
       const [editRegionId,setEditRegionId]= useState(null);
       const [allRegions,setAllRegions] = useState([]);
       const [loading,setLoading] = useState(false);
+     
+      const [bookingType, setBookingType] = useState("Domestic"); // Add this line
 
       const fetchRegions=async()=>{
         setLoading(true);
@@ -53,7 +55,11 @@ const AddRegionForm=()=>{
             try{
                 let response;
                 console.log(region);
-                response= await axios.put(`${apiUrl}/status/regions/${editRegionId}`,{region:region},{withCredentials:true})
+                response= await axios.put(`${apiUrl}/status/regions/${editRegionId}`,{
+                  region: region,
+                  bookingType: bookingType // Add this line
+                },
+                {withCredentials:true})
                 if(response.data){
                     console.log('Region updated successfully',response.data)
                     await fetchRegions();
@@ -68,7 +74,11 @@ const AddRegionForm=()=>{
             try{
                 let response;
                 console.log(region)
-                response = await axios.post(`${apiUrl}/status/regions`,{region:region},{withCredentials:true})
+                response = await axios.post(`${apiUrl}/status/regions`,{
+                  region: region,
+                  bookingType: bookingType // Add this line
+                },
+                {withCredentials:true})
                 if(response.data){
                     console.log('Region inserted successfully',response.data);
                     await fetchRegions();
@@ -117,6 +127,17 @@ const AddRegionForm=()=>{
               <Typography variant="h5" sx={{ mb: 2, textAlign: "center" }}>
                 Flight Management
               </Typography>
+              <FormControl fullWidth sx={{ mb: 2 }}>
+                <InputLabel>Booking Type</InputLabel>
+                <Select
+                  value={bookingType}
+                  onChange={(e) => setBookingType(e.target.value)}
+                  label="Booking Type"
+                >
+                  <MenuItem value="Domestic">Domestic</MenuItem>
+                  <MenuItem value="International">International</MenuItem>
+                </Select>
+              </FormControl>
               <form onSubmit={handleRegionChange}>
                 {/* Regions Text */}
                 <TextField

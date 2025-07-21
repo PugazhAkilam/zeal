@@ -59,7 +59,7 @@ export const getMenuItems = (user,loading) => {
         { text: 'Customer Query', icon: <ManageAccountsIcon />, path: '/admin/users' },
       
         { text: 'Anchor Reports', icon: <SummarizeIcon />, path: '/admin/reports' },
-        // { text: 'Admin Management', icon: <ManageAccountsIcon />, path: '/admin/adminmanagement' },
+        { text: 'Admin Management', icon: <ManageAccountsIcon />, path: '/admin/adminmanagement' },
         { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
         
       ];

@@ -1,5 +1,6 @@
 import RoomIcon from '@mui/icons-material/Room';
-
+import Swal from 'sweetalert2';
+import { updateQueryStatus } from '../../service/bookingService';
 // Common utility function for date formatting
 const formatDate = (value) => {
     if (!value) return '';
@@ -20,13 +21,90 @@ const formatDate = (value) => {
   };
   
   // Common Columns
-  export const createCommonColumns = (rows, handleAddToQuery,hasInProcessQuery) => {
+  export const createCommonColumns = (rows, handleAddToQuery,hasInProcessQuery,handleTrackQuery) => {
     return {
       indexColumn: {
         field: 'index',
         headerName: 'S.No',
         width: 100,
         renderCell: (params) => rows.indexOf(params.row) + 1
+      }, // Add Cancel Query column
+      cancelQueryColumn: {
+        field: 'cancelQuery',
+        headerName: 'Cancel Query',
+        width: 150,
+        sortable: false,
+        filterable: false,
+        renderCell: (params) => (
+          <button
+            style={{
+              padding: '6px 12px',
+              backgroundColor: '#d32f2f',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              // Show confirmation alert
+              Swal.fire({
+                title: 'Are you sure?',
+                text: 'Do you want to cancel this query?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, cancel it!'
+              }).then((result) => {
+                if (result.isConfirmed) {
+                  // Call the updateQueryStatus function to cancel the query
+                  updateQueryStatus(params.row, 'Cancelled')
+                    .then(() => {
+                      Swal.fire(
+                        'Cancelled!',
+                        'The query has been cancelled.',
+                        'success'
+                      );
+                      // Refresh the data
+                      window.location.reload();
+                    })
+                    .catch((error) => {
+                      console.error('Error cancelling query:', error);
+                      Swal.fire(
+                        'Error!',
+                        'There was an error cancelling the query.',
+                        'error'
+                      );
+                    });
+                }
+              });
+            }}
+          >
+            Cancel Query
+          </button>
+        )
+      },
+      trackQueryColumn: {
+        field: 'trackQuery',
+        headerName: 'Track Query',
+        width: 150,
+        sortable: false,
+        filterable: false,
+        renderCell: (params) => (
+          <button
+            style={{
+              padding: '6px 12px',
+              backgroundColor: '#1976d2',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+            onClick={() => handleTrackQuery(params.row)}
+          >
+            Track Query
+          </button>
+        )
       },
       addToQueryColumn: {
         field: 'addToQuery',
@@ -260,16 +338,22 @@ const formatDate = (value) => {
   });
   
   // Column group generator
-  export const getColumnsForSourceType = (sourceType, rows, handleAddToQuery, handleOpenDialogBox,hasInProcessQuery) => {
-    const common = createCommonColumns(rows, handleAddToQuery, hasInProcessQuery);
+  export const getColumnsForSourceType = (sourceType, rows, handleAddToQuery, handleOpenDialogBox,hasInProcessQuery,usertype,activeTab,handleTrackQuery) => {
+    const common = createCommonColumns(rows, handleAddToQuery, hasInProcessQuery,handleTrackQuery);
     const flight = createFlightColumns(handleOpenDialogBox);
     const hotel = createHotelColumns(handleOpenDialogBox);
     const travel = createTravelPackageColumns();
     const visa = createVisaColumns();
+    console.log("usertypetable",usertype);
+
+    
     
     const commonColumnsList = [
       common.indexColumn,
-      common.addToQueryColumn,
+      ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+      ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+
+      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
       common.userCodeColumn,
       common.sourceTypeColumn,
       common.customername,
@@ -283,12 +367,18 @@ const formatDate = (value) => {
       common.createdOnColumn,
       common.remarksColumn
     ];
+    
+   
   
     switch (sourceType) {
       case 'flight':
         return [
+       
           common.indexColumn,
-          common.addToQueryColumn,
+          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+      
           common.userCodeColumn,
         
           common.sourceTypeColumn,
@@ -314,7 +404,10 @@ const formatDate = (value) => {
       case 'hotel':
         return [
           common.indexColumn,
-          common.addToQueryColumn,
+          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+         
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,
@@ -340,7 +433,10 @@ const formatDate = (value) => {
         case 'package':
           return [
             common.indexColumn,
-            common.addToQueryColumn,
+            ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+            ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+            ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+    
             common.userCodeColumn,
             common.sourceTypeColumn,
             common.customername,
@@ -367,7 +463,10 @@ const formatDate = (value) => {
       case 'travelpackage':
         return [
           common.indexColumn,
-          common.addToQueryColumn,
+          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+      
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,
@@ -392,7 +491,10 @@ const formatDate = (value) => {
       case 'visa':
         return [
           common.indexColumn,
-          common.addToQueryColumn,
+          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+         
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,

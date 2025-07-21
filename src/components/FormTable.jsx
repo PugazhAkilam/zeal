@@ -7,13 +7,18 @@ import Swal from 'sweetalert2';
 import FilterControls from './Table/FilterControls';
 import { getColumnsForSourceType } from './Table/tableColumns';
 import { fetchBookings, fetchMyBookings,
-   updateQueryStatus ,
+   updateQueryStatus ,TrackQueryStatus,
    fetchFlightBookingCities,fetchHotelBookingRooms,
    fetchPackageBookingRooms} from '../service/bookingService';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
+import Stepper from '@mui/material/Stepper';
+import Step from '@mui/material/Step';
+import StepLabel from '@mui/material/StepLabel';
+import StepContent from '@mui/material/StepContent';
+import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -32,8 +37,13 @@ const [flightCities, setFlightCities] = useState([]);
 const [selectedBookingId, setSelectedBookingId] = useState(null);
 const [hotelRooms, setHotelRooms] = useState([]);
 const [dialogType, setDialogType] = useState(''); // "Flight" or "Hotel"
-const { user, loading: authLoading, error: authError } = useAuth();
+
+const [trackingData, setTrackingData] = useState([]);
+const [trackingDialogOpen, setTrackingDialogOpen] = useState(false);
+const [selectedBookingType, setSelectedBookingType] = useState('');
   
+const { user, loading: authLoading, error: authError } = useAuth();
+   const [userDetails,setUserDetails] = useState({});
 const navigate = useNavigate();
   const handleAddToQuery = async (rowData) => {
     console.log("rowData",rowData);
@@ -108,29 +118,26 @@ const navigate = useNavigate();
         });
       }
     } 
-    // try {
-    //   const response = await updateQueryStatus(rowData, 'IN PROGRESS');
-      
-    //   if (response.data.success) {
-    //     console.log('Query status updated successfully');
-    //     // Optionally refresh data
-    //     fetchBookingsData();
-    //   }
-    // } catch (error) {
-    //   console.error('Error updating query status:', error);
-      
-    //   const msg = error.response?.data?.message || 'Something went wrong';
-      
-    //   Swal.fire({
-    //     icon: 'error',
-    //     title: 'Update Failed',
-    //     text: msg,
-    //     confirmButtonColor: '#d33'
-    //   });
-    // }
+  
   };
-   console.log('flightCities:', flightCities);
-   
+   const handleTrackQuery = async (rowData) => {
+     console.log("TRACK QUERY",rowData);
+     
+    try {
+      const response = await TrackQueryStatus(rowData.BookingId,rowData.SourceType);
+      console.log('Query status updated:', response.data.data);
+      setTrackingData(response.data.data);
+      setSelectedBookingId(rowData.BookingId);
+      setSelectedBookingType(rowData.SourceType);
+      setDialogOpen(true);
+      setDialogType("Track")
+
+   //   fetchBookingsData(); // Refresh the table
+    }catch (error) {
+      console.error('Error Track query status:', error);
+    }
+   }
+ 
    const handleOpenDialogBox = async (rowData) => {
     try {
       console.log('Opening dialog box for row:', rowData);
@@ -233,13 +240,14 @@ const navigate = useNavigate();
   
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
+    
   };
   console.log("activeTab:", activeTab);
  
   console.log(user);
   
   return (
-    <Box sx={{ width: '100%', p: 2 }}>
+    <Box sx={{ width: '100%', p: 2 ,  }}>
      
       
       {/* Add Tabs */}
@@ -247,9 +255,10 @@ const navigate = useNavigate();
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tab label="Pending Bookings" />
           <Tab label="My Pending Bookings" />
-          {user && (user.userType == 1 || user.userType == 2) &&
+          <Tab label="All Bookings" />
+          {/* {user && (user.userType == 1 || user.userType == 2) &&
   <Tab label="All Bookings" />
-}
+} */}
         </Tabs>
       </Box>
       
@@ -267,36 +276,38 @@ const navigate = useNavigate();
           handleClear={handleClear}
         />
 
-        <DataGrid
-          rows={rows}
-          columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery,handleOpenDialogBox, hasInProcessQuery)}
-          pageSize={10}
-          rowsPerPageOptions={[10, 25, 50]}
-          autoHeight
-          loading={loading}
-          getRowId={(row) => row.UniqueId}
-          sx={{
-            '& .MuiDataGrid-cell': {
-              borderRight: '1px solid #e0e0e0',
-              borderBottom: '1px solid #e0e0e0'
-            },
-            '& .MuiDataGrid-columnHeader': {
-              borderRight: '1px solid #e0e0e0',
-              borderBottom: '2px solid #e0e0e0',
-              backgroundColor: '#1976d2',
-              color: 'white'
-            },
-            '& .MuiDataGrid-columnHeaders': {
-              backgroundColor: '#1976d2',
-              color: 'white'
-            }
-          }}
-        />
+        <Box sx={{ height: 700, width: '100%' }}>
+          <DataGrid
+            rows={rows}
+            columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery,handleOpenDialogBox, hasInProcessQuery,user.userType,activeTab,handleTrackQuery)}
+            pageSize={10}
+            rowsPerPageOptions={[10, 25, 50]}
+            loading={loading}
+            getRowId={(row) => row.UniqueId}
+            sx={{
+              '& .MuiDataGrid-cell': {
+                borderRight: '1px solid #e0e0e0',
+                borderBottom: '1px solid #e0e0e0'
+              },
+              '& .MuiDataGrid-columnHeader': {
+                borderRight: '1px solid #e0e0e0',
+                borderBottom: '2px solid #e0e0e0',
+                backgroundColor: '#1976d2',
+                color: 'white'
+              },
+              '& .MuiDataGrid-columnHeaders': {
+                backgroundColor: '#1976d2',
+                color: 'white'
+              },
+            }}
+          />
+        </Box>
       </Stack>
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
   <DialogTitle>
     {dialogType === 'Flight' && `Flight Cities - Booking #${selectedBookingId}`}
     {dialogType === 'Hotel' && `Hotel Rooms - Booking #${selectedBookingId}`}
+    {dialogType === 'Track' && `Track Query - Booking #${selectedBookingId}`}
   </DialogTitle>
   <DialogContent>
     {dialogType === 'Flight' && (
@@ -345,6 +356,40 @@ const navigate = useNavigate();
         )}
       </>
     )}
+    {dialogType === 'Track' && (
+      <>
+         {trackingData.length > 0 ? (
+            <Stepper orientation="vertical">
+              {trackingData.map((track, index) => (
+                <Step key={track.id} active={true}>
+                  <StepLabel>
+                    <Typography variant="subtitle1">
+                      <strong>User:</strong> {track.username} ({track.usercode})
+                    </Typography>
+                  </StepLabel>
+                  <StepContent>
+                    <Box sx={{ mb: 2 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        <strong>Status:</strong> {track.querStatus || 'N/A'}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                    <strong>Date (UTC):</strong> {new Date(track.create_Time).toUTCString()}
+
+                      </Typography>
+                      {track.remarks && (
+                        <Typography variant="body2" color="text.secondary">
+                          <strong>Remarks:</strong> {track.remarks}
+                        </Typography>
+                      )}
+                    </Box>
+                  </StepContent>
+                </Step>
+              ))}
+            </Stepper>
+          ) : (
+            <Typography>No tracking history found for this booking.</Typography>
+          )}</>
+    )}
   </DialogContent>
   <DialogActions>
     <Button onClick={() => setDialogOpen(false)} color="primary" variant="contained">
@@ -361,151 +406,3 @@ const navigate = useNavigate();
 
 export default FormTable;
 
-
-// import React, { useState } from 'react';
-// import {
-//   Box, Stack, Tabs, Tab, Dialog, DialogTitle,
-//   DialogContent, DialogActions, Button
-// } from '@mui/material';
-// import { DataGrid } from '@mui/x-data-grid';
-// import Swal from 'sweetalert2';
-
-// import FilterControls from './Table/FilterControls';
-// import { getColumnsForSourceType } from './Table/tableColumns';
-// import { useAuth } from '../context/AuthContext';
-// import useBookings, {
-//   updateBookingQueryStatus,
-//   useBookingDialog
-// } from '../hooks/useFormTable';
-
-// const FormTable = () => {
-//   const [activeTab, setActiveTab] = useState(0);
-//   const [bookingType, setBookingType] = useState('all');
-//   const [startDate, setStartDate] = useState(null);
-//   const [endDate, setEndDate] = useState(null);
-//   const [searchQuery, setSearchQuery] = useState('');
-//   const { user } = useAuth();
-
-//   const {
-//     rows, loading, queryByUserCode, hasInProcessQuery, refetch
-//   } = useBookings(bookingType, activeTab, startDate, endDate, searchQuery);
-
-//   const {
-//     dialogType, selectedBookingId, flightCities, hotelRooms,
-//     openDialog, setDialogType, setFlightCities, setHotelRooms
-//   } = useBookingDialog();
-
-//   const [dialogOpen, setDialogOpen] = useState(false);
-
-//   const handleTabChange = (_, newValue) => setActiveTab(newValue);
-
-//   const handleSearch = () => refetch();
-//   const handleClear = () => {
-//     setBookingType('all');
-//     setStartDate(null);
-//     setEndDate(null);
-//     setSearchQuery('');
-//     refetch();
-//   };
-
-//   const handleAddToQuery = async (rowData) => {
-//     try {
-//       const response = await updateBookingQueryStatus(rowData, 'IN PROGRESS');
-//       if (response.data.success) {
-//         refetch();
-//       }
-//     } catch (err) {
-//       Swal.fire({
-//         icon: 'error',
-//         title: 'Update Failed',
-//         text: err.response?.data?.message || 'Something went wrong',
-//         confirmButtonColor: '#d33'
-//       });
-//     }
-//   };
-
-//   const handleOpenDialogBox = async (rowData) => {
-//     await openDialog(rowData);
-//     setDialogOpen(true);
-//   };
-
-//   return (
-//     <Box sx={{ width: '100%', p: 2 }}>
-//       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-//         <Tabs value={activeTab} onChange={handleTabChange}>
-//           <Tab label="Pending Bookings" />
-//           <Tab label="My Pending Bookings" />
-//           {user && (user.userType == 1 || user.userType == 2) && <Tab label="All Bookings" />}
-//         </Tabs>
-//       </Box>
-
-//       <Stack spacing={2}>
-//         <FilterControls
-//           bookingType={bookingType}
-//           setBookingType={setBookingType}
-//           startDate={startDate}
-//           setStartDate={setStartDate}
-//           endDate={endDate}
-//           setEndDate={setEndDate}
-//           searchQuery={searchQuery}
-//           setSearchQuery={setSearchQuery}
-//           handleSearch={handleSearch}
-//           handleClear={handleClear}
-//         />
-
-//         <DataGrid
-//           rows={rows}
-//           columns={getColumnsForSourceType(
-//             bookingType,
-//             rows,
-//             handleAddToQuery,
-//             handleOpenDialogBox,
-//             hasInProcessQuery
-//           )}
-//           pageSize={10}
-//           rowsPerPageOptions={[10, 25, 50]}
-//           autoHeight
-//           loading={loading}
-//           getRowId={(row) => row.UniqueId}
-//         />
-//       </Stack>
-
-//       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-//         <DialogTitle>
-//           {dialogType === 'Flight' && `Flight Cities - Booking #${selectedBookingId}`}
-//           {dialogType === 'Hotel' && `Hotel Rooms - Booking #${selectedBookingId}`}
-//         </DialogTitle>
-//         <DialogContent>
-//           {dialogType === 'Flight' && (
-//             flightCities.length > 0 ? (
-//               <ul>
-//                 {flightCities.map((c, i) => (
-//                   <li key={c.CityId || i}>{c.CityOrder}. {c.FromCity} → {c.ToCity}</li>
-//                 ))}
-//               </ul>
-//             ) : <p>No Flight Cities Found</p>
-//           )}
-
-//           {dialogType === 'Hotel' && (
-//             hotelRooms.length > 0 ? (
-//               <ul>
-//                 {hotelRooms.map((r, i) => (
-//                   <li key={r.RoomId || i}>
-//                     Room {r.RoomNumber}: {r.Adults} Adults, {r.CWB} CWB, {r.CNB} CNB, {r.Infants} Infants
-//                   </li>
-//                 ))}
-//               </ul>
-//             ) : <p>No Hotel Rooms Found</p>
-//           )}
-//         </DialogContent>
-//         <DialogActions>
-//           <Button onClick={() => setDialogOpen(false)} color="primary" variant="contained">
-//             Close
-//           </Button>
-//         </DialogActions>
-//       </Dialog>
-//     </Box>
-//   );
-// };
-
-// export default FormTable;

@@ -304,7 +304,7 @@ const AuthPage = () => {
               </Box>
             )}
             
-            <Typography sx={{mt:2}} >
+            {/* <Typography sx={{mt:2}} >
               {isLogin ? "Don't have an account? " : "Already have an account? "}
               <Link 
                 href="#" 
@@ -325,7 +325,7 @@ const AuthPage = () => {
               >
                 {isLogin ? 'Register here' : 'Login here'}
               </Link>
-            </Typography>
+            </Typography> */}
             
             
           </form>

@@ -51,8 +51,10 @@ export const addRegion = (regionData) =>
     .then(res => res.data);
 
 // Get all regions
-export const getAllRegions = () =>
-  api.get(`/status/regions`)
+export const getAllRegions = (bookingType) =>
+  api.get(`/status/regions`, {
+    params: bookingType ? { bookingType } : {}
+  })
     .then(res => res.data);
 
 // Update region by ID

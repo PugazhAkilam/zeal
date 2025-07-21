@@ -10,7 +10,20 @@ export const fetchBookings = async (params) => {
     throw error;
   }
 };
-
+export const TrackQueryStatus=async(bookingId,bookingType)=>{
+  try {
+    const response = await api.get(`/status/track-query`, {
+      params: {
+        bookingId,
+        bookingType
+      }
+    });
+    return response;
+  }catch (error) {
+    console.error('Error tracking query status:', error);
+    throw error;
+  }
+}
 export const fetchMyBookings = async (params) => {
   console.log("params", params);
   

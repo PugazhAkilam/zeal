@@ -28,7 +28,7 @@ function HotelBooking() {
   const [cityOptions, setCityOptions] = useState([]);  // Initialize with empty array
   const [selectedCity, setSelectedCity] = useState(''); // Initialize with empty string
   const [hotelName, setHotelName] = useState('');
-  const [hotelStarRating, setHotelStarRating] = useState(5);
+  const [hotelStarRating, setHotelStarRating] = useState(['5']);
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
@@ -39,6 +39,7 @@ function HotelBooking() {
   const [remarks, setRemarks] = useState('');
   const [selectedCities, setSelectedCities] = useState([]);
   const[EditSelectedCities,setEditSelectedCities]=useState([]);
+  const[EditSelectedCountry,setEditSelectedCountry]=useState("");
   // Add new state variables for dynamic location data
   const [countries, setCountries] = useState([]);
   const [domesticCities, setDomesticCities] = useState([]);
@@ -59,6 +60,24 @@ function HotelBooking() {
       }
     }
   }, [packageType, selectedCity, cityOptions]);
+  // Add this useEffect to reset EditSelectedCities when bookingType or EditSelectedCountry changes
+useEffect(() => {
+  // Reset EditSelectedCities to empty array when bookingType changes
+  setEditSelectedCities([]);
+  // if (isEditing && packageType === 'TravelPackage') {
+  //   // If EditSelectedCountry is Australia, set the Australian cities
+  //   if (EditSelectedCountry === "Australia") {
+  //     const australianCities = ["Sydney", "Melborne", "Perth"];
+  //     setCityOptions(australianCities);
+  //     setEditSelectedCities(australianCities);
+  //     console.log("Setting Australian cities for EditSelectedCities:", australianCities);
+  //   } else {
+  //     // For other countries, filter cities from API data
+  //     // You'll need to implement this based on your API structure
+  //     setEditSelectedCities([]);
+  //   }
+  // }
+}, [bookingType, EditSelectedCountry, isEditing, packageType]);
   // Fetch domestic cities
   const fetchDomesticCities = async () => {
     setLoading(true);
@@ -84,6 +103,10 @@ function HotelBooking() {
   };
 
   // Fetch international countries and cities
+  // Add a new state variable to store the raw API data
+  const [rawLocationData, setRawLocationData] = useState([]);
+  
+  // In your fetchInternationalData function, add:
   const fetchInternationalData = async () => {
     setLoading(true);
     try {
@@ -133,7 +156,16 @@ function HotelBooking() {
     fetchDomesticCities();
     fetchInternationalData();
   }, []);
-
+  useEffect(() => {
+    if (isEditing && packageType === 'TravelPackage') {
+      console.log("EditSelectedCities in effect:", EditSelectedCities);
+      // Make sure EditSelectedCities is an array
+      if (EditSelectedCities && Array.isArray(EditSelectedCities) && EditSelectedCities.length > 0) {
+        // This will force a re-render with the correct values
+        setEditSelectedCities([...EditSelectedCities]);
+      }
+    }
+  }, [isEditing, packageType]);
   // Handle booking type change
   useEffect(() => {
     if (bookingType === 'Domestic') {
@@ -158,18 +190,7 @@ function HotelBooking() {
     }
   }, [bookingType, domesticCities, countries, internationalData]);
 
-  // Handle country change for international bookings
-  const handleCountryChange = (event) => {
-    const country = event.target.value;
-    setSelectedCountry(country);
-    if (internationalData[country] && internationalData[country].length > 0) {
-      setCityOptions(internationalData[country]);
-      setSelectedCity(internationalData[country][0]);
-    } else {
-      setCityOptions([]);
-      setSelectedCity('');
-    }
-  };
+
 
   // Rest of your component remains the same
   const [customername, setCustomerName] = useState('');
@@ -243,6 +264,7 @@ function HotelBooking() {
       setBookingType(bookingData.BookingType || bookingData.booking_type || 'Domestic');
       setSelectedCountry(bookingData.Country || bookingData.country || '');
       const cityValue = bookingData.City || bookingData.city || indianCities[0];
+      setEditSelectedCountry(bookingData.Country || bookingData.country || '');
       setEditSelectedCities(cityValue.includes(',') ? cityValue.split(',') : [cityValue]);
         // Handle dates with dayjs
         if (bookingData.CheckInDate || bookingData.check_in_date) {
@@ -252,9 +274,23 @@ function HotelBooking() {
         if (bookingData.CheckOutDate || bookingData.check_out_date) {
           setCheckOutDate(dayjs(bookingData.CheckOutDate || bookingData.check_out_date));
         }
-        
+        setSelectedCity(bookingData.City)
         setHotelName(bookingData.HotelName || bookingData.hotel_name || '');
-        setHotelStarRating(bookingData.HotelStarRating || bookingData.hotel_star_rating || 5);
+               // Convert single value to array or use existing array
+               const starRating = bookingData.HotelStarRating || bookingData.hotel_star_rating;
+               if (starRating) {
+                 if (Array.isArray(starRating)) {
+                   setHotelStarRating(starRating);
+                 } else if (typeof starRating === 'string' && starRating.includes(',')) {
+                   // Handle comma-separated string format
+                   setHotelStarRating(starRating.split(',').map(item => item.trim()));
+                 } else {
+                   // Single value
+                   setHotelStarRating([starRating.toString()]);
+                 }
+               } else {
+                 setHotelStarRating(['5']);
+               }
         setAdults(bookingData.Adults || bookingData.adults || 1);
         setChildren(bookingData.Children || bookingData.children || 0);
         setInfants(bookingData.Infants || bookingData.infants || 0);
@@ -309,18 +345,22 @@ function HotelBooking() {
   }, []);
   console.log("bookingId:", bookingId);
   console.log("city", selectedCity);
-  
+  console.log("EditSelectedCities type:", typeof EditSelectedCities, "value:", EditSelectedCities);
   // Modify handleSubmit to handle both create and update
   const handleSubmit = async () => {
+     
     const payload = {
       booking_type: bookingType,
       country: bookingType === 'International' ? selectedCountry : 'India',
-      city: packageType === 'TravelPackage' ? selectedCities.join(',') : selectedCity,
+    // Modify the payload city line
+city: packageType === 'TravelPackage' ? 
+(isEditing ? EditSelectedCities.join(',') : selectedCities.join(',')) : 
+selectedCity,
       package_type: packageType,
       check_in_date: checkInDate ? checkInDate.format('YYYY-MM-DD') : null,
       check_out_date: checkOutDate ? checkOutDate.format('YYYY-MM-DD') : null,
       hotel_name: hotelName,
-      hotel_star_rating: parseInt(hotelStarRating),
+      hotel_star_rating: hotelStarRating,
       adults: parseInt(adults),
       children: children,
       infants: parseInt(infants),
@@ -375,7 +415,7 @@ function HotelBooking() {
         setCheckInDate(null);
         setCheckOutDate(null);
         setHotelName('');
-        setHotelStarRating(5);
+        setHotelStarRating(['5']);
         setAdults(1);
         setChildren(0);
         setInfants(0);
@@ -384,6 +424,15 @@ function HotelBooking() {
         setMealPlan('EP');
         setBookingStatus('Pending');
         setRemarks('');
+        setMobileNumber('')
+        setSellingPrice(0);
+        setPrintPrice(0);
+        setCustomerName('');
+        setRooms([{ adults: 2, cwb: 0, cnb: 0, infants: 0 }]);
+        setIsEditing(false);
+     
+        setPackageType('Hotel');
+        
         console.log("setempty");
         
       }
@@ -434,11 +483,11 @@ function HotelBooking() {
         setSelectedCities([]);
         setBookingType('Domestic');
         setSelectedCountry('');
-        setSelectedCity(indianCities[0]);
+        setSelectedCity('');
         setCheckInDate(null);
         setCheckOutDate(null);
         setHotelName('');
-        setHotelStarRating(5);
+        setHotelStarRating('5');
         setAdults(1);
         setChildren(0);
         setInfants(0);
@@ -476,6 +525,9 @@ function HotelBooking() {
       // This allows manual entry if lookup fails
     }
   };
+
+  console.log("we",EditSelectedCities,EditSelectedCountry);
+  
   return (
     <Container sx={{ p: 3,  mx: 'auto',  }}>
        <Paper elevation={3} sx={{ p: 4 }}>
@@ -550,7 +602,7 @@ function HotelBooking() {
                   setBookingType(e.target.value);
                   if (e.target.value === 'Domestic') {
                     setSelectedCountry('');
-                    setCityOptions(indianCities);
+                    setCityOptions([]); // Fix: Set to empty array instead of empty string
                   }
                 }}
                 label="Booking Type"
@@ -568,8 +620,12 @@ function HotelBooking() {
               <FormControl fullWidth margin="normal">
                 <InputLabel >Country</InputLabel>
                 <Select
-                  value={selectedCountry}
-                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  value={isEditing ? EditSelectedCountry: selectedCountry}
+                  onChange={(e) => {
+                    
+                    setSelectedCountry(e.target.value)
+                    setEditSelectedCountry(e.target.value);
+                  }}
                   label="Country"
                   disabled={loading}
                 >
@@ -588,35 +644,31 @@ function HotelBooking() {
           {/* City */}
                   
           <Grid item xs={12} sm={6}>
+          <Grid item xs={12} sm={6}>
   <FormControl fullWidth margin="normal">
-    <InputLabel>City</InputLabel>
+    <InputLabel>{isEditing ? "Cityyy" : "City"}</InputLabel>
     {packageType === 'TravelPackage' ? (
-      isEditing ? (
-        <Select
-          multiple
-          value={EditSelectedCities}
-          onChange={(e) => setEditSelectedCities(e.target.value)}
-          label="City"
-          disabled={bookingType === 'International' && !selectedCountry}
-        >
-          {cityOptions.map((city) => (
-            <MenuItem key={city} value={city}>{city}</MenuItem>
-          ))}
-        </Select>
-      ) : (
-        <Select
-          multiple
-          value={selectedCities}
-          onChange={(e) => setSelectedCities(e.target.value)}
-          label="City"
-          disabled={bookingType === 'International' && !selectedCountry}
-        >
-          {cityOptions.map((city) => (
-            <MenuItem key={city} value={city}>{city}</MenuItem>
-          ))}
-        </Select>
-      )
+      // For Travel Package, use multiple select
+      <Select
+      multiple
+      value={EditSelectedCities || []} // Add fallback empty array
+      onChange={(e) => {
+        console.log("New selected values:", e.target.value);
+        setEditSelectedCities(e.target.value);
+      }}
+      label="City"
+      renderValue={(selected) => {
+        console.log("Rendering selected values:", selected);
+        return selected.join(', ');
+      }}
+      disabled={bookingType === 'International' && !selectedCountry}
+    >
+        {cityOptions.map((city) => (
+          <MenuItem key={city} value={city}>{city}</MenuItem>
+        ))}
+      </Select>
     ) : (
+      // For Hotel, use single select
       <Select
         value={selectedCity}
         onChange={(e) => setSelectedCity(e.target.value)}
@@ -630,6 +682,7 @@ function HotelBooking() {
     )}
   </FormControl>
 </Grid>
+</Grid>
         </Grid>
 
         {/* Check-in and Check-out Dates */}
@@ -637,7 +690,7 @@ function HotelBooking() {
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
               <DatePicker
-                label="Check-In Date"
+                label="Travel From"
                 value={checkInDate}
                 onChange={(newValue) => setCheckInDate(newValue)}
                 slotProps={{
@@ -651,7 +704,7 @@ function HotelBooking() {
             </Grid>
             <Grid item xs={12} sm={6}>
               <DatePicker
-                label="Check-Out Date"
+                label="Travel To"
                 value={checkOutDate}
                 onChange={(newValue) => setCheckOutDate(newValue)}
                 slotProps={{
@@ -682,13 +735,14 @@ function HotelBooking() {
           <FormControl fullWidth margin="normal">
   <InputLabel>Hotel Star Rating</InputLabel>
   <Select
+    multiple
     value={hotelStarRating}
     onChange={(e) => setHotelStarRating(e.target.value)}
     label="Hotel Star Rating"
   >
-    <MenuItem value={3}>3 Star</MenuItem>
-    <MenuItem value={4}>4 Star</MenuItem>
-    <MenuItem value={5}>5 Star</MenuItem>
+    <MenuItem value={'3'}>3 Star</MenuItem>
+    <MenuItem value={'4'}>4 Star</MenuItem>
+    <MenuItem value={'5'}>5 Star</MenuItem>
   </Select>
 </FormControl>
 
@@ -817,22 +871,23 @@ function HotelBooking() {
           />
         </Grid>
 
-  <Grid item xs={12} md={6}>
-    <TextField
-      fullWidth
-      label="Budget Range (in USD)"
-      placeholder="e.g. 500-1000"
-      value={budgetRange}
-      onChange={(e) => setBudgetRange(e.target.value)}
-      margin="normal"
-    />
-  </Grid>
+  
 </Grid>
 
 
 
         {/* Meal Plan */}
         <Grid container spacing={2}>
+        <Grid item xs={12} md={6}>
+    <TextField
+      fullWidth
+      label="Budget Range"
+      placeholder="e.g. 500-1000"
+      value={budgetRange}
+      onChange={(e) => setBudgetRange(e.target.value)}
+      margin="normal"
+    />
+  </Grid>
   <Grid item xs={12} sm={6}>
     <FormControl fullWidth margin="normal">
       <InputLabel>Meal Plan</InputLabel>
@@ -847,8 +902,9 @@ function HotelBooking() {
         <MenuItem value="AP">AP (All Meals)</MenuItem>
       </Select>
     </FormControl>
-  </Grid>
-  <Grid item xs={12} sm={6}>
+  </Grid>{
+    isEditing && (
+<Grid item xs={12} sm={6}>
     <FormControl fullWidth margin="normal">
       <InputLabel>Booking Status</InputLabel>
       <Select 
@@ -873,6 +929,9 @@ function HotelBooking() {
       </Select>
     </FormControl>
   </Grid>
+    )
+  }
+  
 </Grid>
 
 
@@ -908,3 +967,4 @@ function HotelBooking() {
 }
 
 export default HotelBooking;
+// Add this useEffect after your other useEffects

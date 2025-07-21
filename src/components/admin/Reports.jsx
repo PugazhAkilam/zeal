@@ -26,9 +26,10 @@ const AdminDashboard = () => {
   const [adminList, setAdminList] = useState([]);
   const [selectedAdmin, setSelectedAdmin] = useState('all');
   const [selectedType, setSelectedType] = useState('all');
-  const [bookingStats, setBookingStats] = useState({ completed: 0, pending: 0,inProgress:0,onHold:0,Cancelled:0 });
+  const [bookingStats, setBookingStats] = useState({ completed: 0, pending: 0,inProgress:0,cancelled:0 });
   const [bookings, setBookings] = useState([]);
-
+  console.log("boongstats",bookingStats);
+  
   useEffect(() => {
     fetchAdmins();
     fetchBookings();
@@ -47,12 +48,35 @@ const AdminDashboard = () => {
     });
     const data = response.data;
     setBookings(data);
-    const completed = data.filter(b => b.BookingStatus === 'CONFIRMED' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="CONFIRMED" || b.Status==="COMPLETED" || b.visa_status==="APPROVED").length;
-    const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending' || b.BookingStatus ==='Pending').length;
-    const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS'||b.bookingStatus==='IN PROCESS'||b.BookingStatus==='IN PROGRESS'||b.BookingStatus==='IN PROCESS'|| b.visa_status==="IN PROCESS"||b.visa_status==="IN PROGRESS"||b.Status==='IN PROGRESS'||b.Status==='IN PROCESS').length;
-    const onHold = data.filter(b => b.bookingStatus === 'ON HOLD' ||b.BookingStatus ==="ON HOLD" || b.visa_status==="ON HOLD"||b.Status==='ON HOLD').length;
-    const Cancelled = data.filter(b => b.bookingStatus === 'CANCELLED' ||b.Status==='CANCELLED'||b.BookingStatus ==="CANCELLED"|| b.visa_status==="REJECTED").length;
-    setBookingStats({ completed, pending,inProgress,onHold,Cancelled  });
+     // Declare counters
+  let completed = 0;
+  let pending = 0;
+  let inProgress = 0;
+  let cancelled = 0;
+    // const completed = data.filter(b => b.BookingStatus === 'CONFIRMED' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="CONFIRMED" || b.Status==="COMPLETED" || b.visa_status==="APPROVED").length;
+    // const pending = data.filter(b => b.bookingStatus === 'Pending' || b.visa_status==="Pending"||b.Status==='Pending' || b.BookingStatus ==='Pending').length;
+    // const Cancelled = data.filter(b => b.bookingStatus === 'CANCELLED' ||b.Status==='CANCELLED'||b.BookingStatus ==="CANCELLED"|| b.visa_status==="REJECTED").length;
+    // const inProgress = data.filter(b => b.bookingStatus === 'IN PROGRESS'||b.bookingStatus==='IN PROCESS'||b.BookingStatus==='IN PROGRESS'||b.BookingStatus==='IN PROCESS'|| b.visa_status==="IN PROCESS"||b.visa_status==="IN PROGRESS"||b.Status==='IN PROGRESS'||b.Status==='IN PROCESS').length;
+   //  const onHold = data.filter(b => b.bookingStatus === 'ON HOLD' ||b.BookingStatus ==="ON HOLD" || b.visa_status==="ON HOLD"||b.Status==='ON HOLD').length;
+   data.forEach(b => {
+  const statuses = [
+    b.BookingStatus,
+    b.bookingStatus,
+    b.Status,
+    b.visa_status
+  ].filter(Boolean).map(s => s.toUpperCase());
+
+  if (statuses.includes('COMPLETED') || statuses.includes('CONFIRMED') || statuses.includes('APPROVED')) {
+    completed++;
+  } else if (statuses.includes('CANCELLED') || statuses.includes('REJECTED')) {
+    cancelled++;
+  } else if (statuses.includes('PENDING')) {
+    pending++;
+  } else  {
+    inProgress++;
+  }
+});
+    setBookingStats({ completed, pending,inProgress,cancelled  });
   };
   console.log("bookings",bookings);
   const statusTemplate=(params)=>{
@@ -145,10 +169,10 @@ const AdminDashboard = () => {
           </Select>
         </FormControl>
       </Box>
-      <Typography variant="h6" gutterBottom>Total Bookings ( {bookingStats.pending+bookingStats.inProgress+bookingStats.onHold+bookingStats.completed+bookingStats.Cancelled})</Typography>
+      <Typography variant="h6" gutterBottom>Total Bookings ( {bookingStats.pending+bookingStats.inProgress+bookingStats.completed+bookingStats.cancelled})</Typography>
       <Grid container spacing={2}>
       
-      <Grid item xs={6} md={2.4}>
+      <Grid item xs={6} md={3}>
           <Card>
             <CardContent>
               <Typography variant="h6">Pending Bookings</Typography>
@@ -156,7 +180,7 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} md={2.4}>
+        <Grid item xs={6} md={3}>
           <Card>
             <CardContent>
               <Typography variant="h6">In-Progress Bookings</Typography>
@@ -164,15 +188,15 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} md={2.4}>
+        {/* <Grid item xs={6} md={2.4}>
           <Card>
             <CardContent>
               <Typography variant="h6">On-Hold Bookings</Typography>
               <Typography variant="h5" color="green">{bookingStats.onHold}</Typography>
             </CardContent>
           </Card>
-        </Grid>
-        <Grid item xs={6} md={2.4}>
+        </Grid> */}
+        <Grid item xs={6} md={3}>
           <Card>
             <CardContent>
               <Typography variant="h6">Completed Bookings</Typography>
@@ -180,11 +204,11 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         </Grid>
-        <Grid item xs={6} md={2.4}>
+        <Grid item xs={6} md={3}>
           <Card>
             <CardContent>
               <Typography variant="h6">Cancelled  Bookings</Typography>
-              <Typography variant="h5" color="green">{bookingStats.Cancelled}</Typography>
+              <Typography variant="h5" color="green">{bookingStats.cancelled}</Typography>
             </CardContent>
           </Card>
         </Grid>
@@ -195,7 +219,7 @@ const AdminDashboard = () => {
         <Typography variant="h6" gutterBottom>
           Bookings Overview
         </Typography>
-        <Paper sx={{width: '100%' }}>
+        <Paper sx={{width: '100%',height:"500px" }}>
           <DataGrid
             rows={rows}
             columns={columns}
@@ -205,36 +229,7 @@ const AdminDashboard = () => {
             getRowId={(row) => row.id || Math.random().toString()}
           />
         </Paper>
-        {/*<TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Booking ID</TableCell>
-                <TableCell>Customer</TableCell>
-                <TableCell>Mobile Number</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Admin</TableCell>
-                <TableCell>Date</TableCell>
-              </TableRow>
-            </TableHead>
-          
-    const completed = data.filter(b => b.bookingStatus === 'Completed' || b.bookingStatus === 'COMPLETED' || b.bookingStatus==="Confirmed" || b.Status==="COMPLETED" || b.visa_status==="Approved").length;
-    const pe  <TableBody>
-              {bookings.map((booking,index) => (
-                <TableRow key={index}>
-                  <TableCell>{index+1}</TableCell>
-                  <TableCell>{booking.customername || booking.CustomerName || "null"}</TableCell>
-                  <TableCell>{booking.mobilenumber || booking.mobile_number || booking.mobileNumber}</TableCell>
-                  <TableCell>{booking.type}</TableCell>
-                  <TableCell>{booking.bookingStatus || booking.BookingStatus ||booking.visa_status || booking.Status}</TableCell>
-                  <TableCell>{booking.adminName}</TableCell>
-                  <TableCell>{new Date(booking.createdAt || booking.CreatedOn || booking.created_on).toLocaleDateString()}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>*/}
+     
       </Box>
     </Box>
   );

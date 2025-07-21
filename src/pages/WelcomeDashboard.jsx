@@ -19,6 +19,12 @@ import { Navigate } from 'react-router-dom';
 import axios from 'axios';
 import { useBooking } from '../hooks/useBooking';
 import CountUp from 'react-countup';
+import AirplaneTicketIcon from '@mui/icons-material/AirplaneTicket';
+import BedIcon from '@mui/icons-material/Bed';
+import RoomServiceIcon from '@mui/icons-material/RoomService';
+import BackpackIcon from '@mui/icons-material/Backpack';
+import PublicIcon from '@mui/icons-material/Public';
+import HotTubIcon from '@mui/icons-material/HotTub';
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -60,7 +66,7 @@ const WelcomeDashboard = () => {
   }
 
   if (authError || bookingError) {
-    return <Box sx={{ p: 4, color: 'error.main' }}>Errorrrrr: {authError || bookingError}</Box>;
+    return <Box sx={{ p: 4, color: 'error.main' }}>Error: {authError || bookingError}</Box>;
   }
 
   if (!user) {
@@ -81,10 +87,10 @@ const WelcomeDashboard = () => {
               <StatCard 
                 icon={
                   item.icon === 'dashboard' ? <FaChartLine /> :
-                  item.icon === 'shopping' ? <FaShoppingCart /> :
-                  item.icon === 'box' ? <FaBox /> :
-                  item.icon === 'users' ? <FaUsers /> :
-                  item.icon === 'cog' ? <FaCog /> :
+                  item.icon === 'shopping' ? <AirplaneTicketIcon /> :
+                  item.icon === 'box' ? <HotTubIcon /> :
+                  item.icon === 'users' ? <BackpackIcon /> :
+                  item.icon === 'cog' ? <PublicIcon /> :
                   <FaCog />
                 } 
                 title={item.title} 

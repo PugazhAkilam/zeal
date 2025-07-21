@@ -393,7 +393,7 @@ function VisaPocess() {
             </Grid>
 
             {/* Age of Children */}
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} md={12}>
               <TextField
                 label="Age of Children (comma-separated)"
                 fullWidth
@@ -406,31 +406,36 @@ function VisaPocess() {
 
 
             {/* Visa Status */}
-            <Grid item xs={12}>
-              <FormControl fullWidth>
-                <InputLabel id="visa-status-label">Visa Status</InputLabel>
-                <Select 
-        value={bookingStatus}
-        onChange={(e) => setBookingStatus(e.target.value)}
-        label="Booking Status"
-      >
-        {statusOptions.length > 0 ? (
-          statusOptions.map((status) => (
-            <MenuItem key={status.Id} value={status.Stat_Desc}>
-              {status.Stat_Desc}
-            </MenuItem>
-          ))
-        ) : (
-          // Fallback to hardcoded values if API fails
-          [
-            <MenuItem key="pending" value="Pending">Pending</MenuItem>,
-            <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
-            <MenuItem key="completed" value="Completed">Completed</MenuItem>
-          ]
-        )}
-      </Select>
-              </FormControl>
-            </Grid>
+            { isEditing && (
+    <Grid item xs={12}>
+    <FormControl fullWidth>
+      <InputLabel id="visa-status-label">Visa Status</InputLabel>
+      <Select 
+value={bookingStatus}
+onChange={(e) => setBookingStatus(e.target.value)}
+label="Booking Status"
+>
+{statusOptions.length > 0 ? (
+statusOptions.map((status) => (
+  <MenuItem key={status.Id} value={status.Stat_Desc}>
+    {status.Stat_Desc}
+  </MenuItem>
+))
+) : (
+// Fallback to hardcoded values if API fails
+[
+  <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+  <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+  <MenuItem key="completed" value="Completed">Completed</MenuItem>
+]
+)}
+</Select>
+    </FormControl>
+  </Grid>
+            )
+
+            }
+        
 
             {/* Remarks */}
             <Grid item xs={12}>

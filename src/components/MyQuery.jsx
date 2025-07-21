@@ -108,6 +108,8 @@ function MyQuoteEditPage() {
 const columnsByType = {
   FlightBookings: [
     { field: "id", headerName: "Booking ID", width: 100 },
+     { field: "mobileNumber", headerName: "Mobile Number", width: 150 },
+      { field: "customername", headerName: "Customer Name", width: 150 },
   { field: "tripType", headerName: "Trip Type", width: 120 },
   { field: "fareType", headerName: "Fare Type", width: 120 },
 
@@ -141,7 +143,7 @@ const columnsByType = {
   { field: "children", headerName: "Children", width: 100 },
   { field: "infants", headerName: "Infants", width: 100 },
   { field: "childrenAges", headerName: "Children Ages", width: 140 },
-  { field: "mobileNumber", headerName: "Mobile Number", width: 150 },
+ 
   { field: "bookingStatus", headerName: "Booking Status", width: 140 ,renderCell:statusTemplate},
   { field: "remarks", headerName: "Remarks", width: 200 },
   
@@ -150,6 +152,8 @@ const columnsByType = {
   ],
   HotelBookings: [
     { field: "BookingId", headerName: "Booking ID", width: 100 },
+         { field: "mobileNumber", headerName: "Mobile Number", width: 150 },
+      { field: "CustomerName", headerName: "Customer Name", width: 150 },
     { field: "BookingType", headerName: "Booking Type", width: 150 },
     { field: "Country", headerName: "Country", width: 120 },
     { field: "City", headerName: "City", width: 120 },
@@ -192,6 +196,8 @@ const columnsByType = {
     
   ], PackageBookings: [
     { field: "BookingId", headerName: "Booking ID", width: 100 },
+         { field: "mobileNumber", headerName: "Mobile Number", width: 150 },
+      { field: "CustomerName", headerName: "Customer Name", width: 150 },
     { field: "BookingType", headerName: "Booking Type", width: 150 },
     { field: "Country", headerName: "Country", width: 120 },
     { field: "City", headerName: "City", width: 120 },
@@ -273,6 +279,8 @@ const columnsByType = {
   ],
   VisaProcess: [
     { field: "visa_id", headerName: "Visa ID", width: 100 },
+         { field: "mobile_number", headerName: "Mobile Number", width: 150 },
+      { field: "CustomerName", headerName: "Customer Name", width: 150 },
     { field: "countries", headerName: "Countries", width: 200 },
   
   
@@ -300,7 +308,7 @@ const columnsByType = {
   const [flightCities, setFlightCities] = useState([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [hotelRooms, setHotelRooms] = useState([]);
-
+ const [searchText, setSearchText] = useState("");
 
   console.log("packageRooms",packageRooms);
   
@@ -578,17 +586,25 @@ const columnsByType = {
   };
   const paginationModel = { page: 0, pageSize: 5 };
   // Filter data based on sub tab
-  const filteredRows = subTab !== "All"
-    ? bookingData.filter(row => {
-        // Handle different variations of status names
-        const rowStatus = (row.BookingStatus || row.bookingStatus || row.Status || row.visa_status || "").toLowerCase();
-        const tabStatus = subTab.toLowerCase();
-        
-        return rowStatus === tabStatus ||
-               (tabStatus === 'inprocess' && (rowStatus === 'in-process' || rowStatus === 'in process')) ||
-               (tabStatus === 'on-hold' && rowStatus === 'on hold');
-      })
-    : bookingData;
+ //const [searchText, setSearchText] = useState("");
+
+// Combined filter: by subTab and by mobile number
+const filteredRows = bookingData.filter(row => {
+  // Normalize status
+  const rowStatus = (row.BookingStatus || row.bookingStatus || row.Status || row.visa_status || "").toLowerCase();
+  const tabStatus = subTab.toLowerCase();
+  const matchesTab = subTab === "All" || 
+    rowStatus === tabStatus || 
+    (tabStatus === 'inprocess' && (rowStatus === 'in-process' || rowStatus === 'in process')) ||
+    (tabStatus === 'on-hold' && rowStatus === 'on hold');
+
+  // Check mobile number match
+  const mobile = (row.mobile_number || row.mobile ||row.mobileNumber || "").toString();
+  const matchesMobile = mobile.includes(searchText);
+
+  return matchesTab && matchesMobile;
+});
+
 
   // Generate dialog fields based on the selected booking type
   const renderDialogFields = () => {
@@ -652,30 +668,42 @@ const columnsByType = {
             </TabList>
           </Box>
 
-          <TabPanel value={subTab}>
-            <div style={{ height: 400, width: "100%" }}>
-              <Paper elevation={3} style={{ padding: "10px" }}>
-                {loading ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-                    <CircularProgress />
-                  </Box>
-                ) : error ? (
-                  <Box sx={{ p: 2, color: 'error.main' }}>{error}</Box>
-                ) : filteredRows.length === 0 ? (
-                  <Box sx={{ p: 2, textAlign: 'center' }}>No bookings found</Box>
-                ) : (
-                  <DataGrid
-                    rows={filteredRows}
-                    columns={activeColumns} 
-                    initialState={{ pagination: { paginationModel } }}
-                    pageSizeOptions={[5, 10]}
-                    rowsPerPageOptions={[10]}
-                    getRowId={(row) => row.BookingId || Math.random().toString()}
-                  />
-                )}
-              </Paper>
-            </div>
-          </TabPanel>
+        <TabPanel value={subTab}>
+  <div style={{ height: 400, width: "100%" }}>
+    <Paper elevation={3} style={{ padding: "10px" }}>
+      
+      {/* Search Mobile Number Box - Right aligned */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+        <TextField
+          label="Search Mobile Number"
+          variant="outlined"
+          size="small"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+      </Box>
+
+      {loading ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+          <CircularProgress />
+        </Box>
+      ) : error ? (
+        <Box sx={{ p: 2, color: 'error.main' }}>{error}</Box>
+      ) : filteredRows.length === 0 ? (
+        <Box sx={{ p: 2, textAlign: 'center' }}>No bookings found</Box>
+      ) : (
+        <DataGrid
+          rows={filteredRows}
+          columns={activeColumns}
+          initialState={{ pagination: { paginationModel } }}
+          pageSizeOptions={[5, 10]}
+          rowsPerPageOptions={[10]}
+          getRowId={(row) => row.BookingId || Math.random().toString()}
+        />
+      )}
+    </Paper>
+  </div>
+</TabPanel>
         </TabContext>
       </Box>
 

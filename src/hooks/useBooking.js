@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-const apiUrl=import.meta.env.VITE_API_URL;
+
+const apiUrl = import.meta.env.VITE_API_URL;
 
 export const useBooking = () => {
   const [chartData, setChartData] = useState({
@@ -11,7 +12,7 @@ export const useBooking = () => {
   });
   const [loadings, setLoadings] = useState(true);
   const [error, setError] = useState(null);
-  const { user, loading } = useAuth(); 
+  const { user } = useAuth();
 
   const fetchBookingData = async () => {
     try {
@@ -19,42 +20,52 @@ export const useBooking = () => {
       if (!user) {
         throw new Error('User not authenticated');
       }
-      // Assuming you have a backend API to fetch booking data
-        
-      const response = await axios.get(`${apiUrl}/bookings/all`, {
-        withCredentials: true
-      });
-      
-      const bookings = response.data.data;
-      
-      // Process data for bar chart
-      const bookingTypes = ['Flight', 'Hotel', 'TravelPackage', 'Visa','Package'];
-      const typeCount = bookingTypes.map(type => 
-        bookings.filter(booking => booking.SourceType === type).length
-      );
 
-      // Process data for line chart (last 7 days)
+      // 1. Fetch summary counts
+      const countsRes = await axios.get(`${apiUrl}/counts`, {
+        withCredentials: true,
+      });
+      const bookings = countsRes.data.data;
+
+      // 2. Fetch booking records with dates
+      const recordsRes = await axios.get(`${apiUrl}/bookings/all-records`, {
+        withCredentials: true,
+      });
+      const bookingRecords = recordsRes.data.data; // Assume array of records with booking_date
+
+      // 3. Create labels for last 7 days
       const last7Days = [...Array(7)].map((_, i) => {
         const d = new Date();
         d.setDate(d.getDate() - i);
         return d.toISOString().split('T')[0];
-      }).reverse();
+      }).reverse(); // Format: 'YYYY-MM-DD'
 
-      const dailyBookings = last7Days.map(date => 
-        bookings.filter(booking => 
-          booking.CreatedOn.split('T')[0] === date
-        ).length
+      // 4. Count bookings for each day
+      const dailyBookings = last7Days.map(day =>
+        bookingRecords.filter(record => record.BookingDate?.split('T')[0] === day).length
       );
+   console.log('dailyBookings:', dailyBookings);
+   
+      const bookingTypes = ['Flight', 'Hotel', 'Package', 'Visa'];
+      const typeCount = [
+        bookings.Flight || 0,
+        bookings.Hotel || 0,
+        bookings.Package || 0,
+        bookings.Visa || 0,
+      ];
 
       setChartData({
         line: {
-          labels: last7Days.map(date => new Date(date).toLocaleDateString()),
+          labels: last7Days.map(date =>
+            new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+          ),
           datasets: [{
             label: 'Daily Bookings',
             data: dailyBookings,
             fill: false,
-            borderColor: '#3f51b5',
-            tension: 0.1,
+            borderColor: '#c713a9ff',
+            tension: 0.3,
+            pointBackgroundColor: '#c713a9ff',
           }]
         },
         bar: {
@@ -66,15 +77,17 @@ export const useBooking = () => {
           }]
         },
         stats: [
-          { icon: 'dashboard', title: 'Total Bookings', value: bookings.length },
-          { icon: 'shopping', title: 'Flight', value: typeCount[0] },
-          { icon: 'box', title: 'Hotel', value: typeCount[1] },
-          { icon: 'users', title: 'Travel', value: typeCount[2] },
-          { icon: 'cog', title: 'Visa', value: typeCount[3] },
+          { icon: 'dashboard', title: 'Total Bookings', value: Object.values(bookings).reduce((sum, val) => sum + val, 0) },
+          { icon: 'shopping', title: 'Flight Booking', value: bookings.Flight || 0 },
+          { icon: 'box', title: 'Hotel Booking', value: bookings.Hotel || 0 },
+          { icon: 'users', title: 'Package Booking', value: bookings.Package || 0 },
+          { icon: 'cog', title: 'Visa Booking', value: bookings.Visa || 0 },
         ]
       });
+
       setLoadings(false);
     } catch (err) {
+      console.error(err);
       setError(err.message);
       setLoadings(false);
     }

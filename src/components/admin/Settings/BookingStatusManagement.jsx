@@ -206,27 +206,27 @@ const BookingStatusManagement = () => {
 
       <List>
         {statusData[type].map((item) => (
-          <ListItem
-            key={item.id}
-            secondaryAction={
-              <>
-                <IconButton
-                  edge="end"
-                  onClick={() => handleEditClick(item.id)}
-                >
-                  <EditIcon />
-                </IconButton>
-                <IconButton
-                  edge="end"
-                  onClick={() => handleDeleteClick(item.id)}
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </>
-            }
-          >
+          // <ListItem
+          //   key={item.id}
+          //   secondaryAction={
+          //     <>
+          //       <IconButton
+          //         edge="end"
+          //         onClick={() => handleEditClick(item.id)}
+          //       >
+          //         <EditIcon />
+          //       </IconButton>
+          //       <IconButton
+          //         edge="end"
+          //         onClick={() => handleDeleteClick(item.id)}
+          //       >
+          //         <DeleteIcon />
+          //       </IconButton>
+          //     </>
+          //   }
+          // >
             <ListItemText primary={item.statusDesc} />
-          </ListItem>
+          // </ListItem>
         ))}
       </List>
     </Box>
