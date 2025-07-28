@@ -347,7 +347,7 @@ function VisaPocess() {
                   label="Travel Date"
                   value={travelDate}
                   onChange={(newValue) => setTravelDate(newValue)}
-                  format="MM/DD/YYYY"
+                   format="DD-MM-YYYY"
                   slotProps={{ textField: { fullWidth: true } }}
                 />
               </LocalizationProvider>
@@ -393,7 +393,7 @@ function VisaPocess() {
             </Grid>
 
             {/* Age of Children */}
-            <Grid item xs={12} md={12}>
+            {/* <Grid item xs={12} md={12}>
               <TextField
                 label="Age of Children (comma-separated)"
                 fullWidth
@@ -402,7 +402,7 @@ function VisaPocess() {
                 placeholder="e.g. 4, 7, 12"
                
               />
-            </Grid>
+            </Grid> */}
 
 
             {/* Visa Status */}

@@ -17,7 +17,12 @@ import {
   TableHead,
   TableRow,
   Checkbox,
-  CircularProgress
+  CircularProgress,
+  FormControl,
+  InputLabel,
+  OutlinedInput,
+  InputAdornment,
+  IconButton
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -26,7 +31,8 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 import api from '../../service/api';
-
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 function AdminManagement() {
   // State for dialog
   const [openDialog, setOpenDialog] = useState(false);
@@ -38,11 +44,25 @@ function AdminManagement() {
   const [email, setEmail] = useState('');
   const [dob, setDob] = useState(null);
   const [mobileNumber, setMobileNumber] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  //const [confirmPassword, setConfirmPassword] = useState('');
+  console.log("password",password);
   
   // Add state for edit mode
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingAdminId, setEditingAdminId] = useState(null);
-  
+  const handleClickShowPassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  // const handleClickShowConfirmPassword = () => {
+  //   setShowConfirmPassword(!showConfirmPassword);
+  // };
+
+  const handleMouseDownPassword = (event) => {
+    event.preventDefault();
+  };
   // Fetch admins on component mount
   useEffect(() => {
     fetchAdmins();
@@ -76,7 +96,7 @@ function AdminManagement() {
     setEmail(admin.user_Email);
     setDob(dayjs(admin.dob)); // Convert to dayjs object for DatePicker
     setMobileNumber(admin.mobileNumber);
-    
+    setPassword(admin.password);
     setOpenDialog(true);
   };
   
@@ -87,13 +107,14 @@ function AdminManagement() {
     setEmail('');
     setDob(null);
     setMobileNumber('');
+    setPassword('');
     setIsEditMode(false);
     setEditingAdminId(null);
   };
   
   const handleSubmit = async () => {
     try {
-      if (!name || !email || !dob || !mobileNumber) {
+      if (!name || !email || !dob || !mobileNumber ||!password) {
         toast.error('Please fill all required fields');
         return;
       }
@@ -106,6 +127,7 @@ function AdminManagement() {
         await api.put(`/auth/admin/${editingAdminId}`, {
           name,
           email,
+          password,
           dob: formattedDob,
           mobile: mobileNumber
         });
@@ -116,6 +138,7 @@ function AdminManagement() {
         await api.post('/auth/registerbyadmin', {
           name,
           email,
+          password,
           dob: formattedDob,
           mobile: mobileNumber
         });
@@ -244,6 +267,32 @@ function AdminManagement() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
+            
+              <FormControl fullWidth margin="normal" variant="outlined">
+                <InputLabel htmlFor="password">Password</InputLabel>
+                <OutlinedInput
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="toggle password visibility"
+                        onClick={handleClickShowPassword}
+                        onMouseDown={handleMouseDownPassword}
+                        edge="end"
+                      >
+                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                  label="Password"
+                />
+              </FormControl>
+       
+
             <LocalizationProvider dateAdapter={AdapterDayjs}>
               <DatePicker
                 label="Date of Birth"

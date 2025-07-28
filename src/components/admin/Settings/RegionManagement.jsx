@@ -29,6 +29,7 @@ const AddRegionForm=()=>{
       const [loading,setLoading] = useState(false);
      
       const [bookingType, setBookingType] = useState("Domestic"); // Add this line
+      const [code, setCode] = useState(""); // Add this line
 
       const fetchRegions=async()=>{
         setLoading(true);
@@ -57,7 +58,8 @@ const AddRegionForm=()=>{
                 console.log(region);
                 response= await axios.put(`${apiUrl}/status/regions/${editRegionId}`,{
                   region: region,
-                  bookingType: bookingType // Add this line
+                  bookingType: bookingType, // Add this line
+                  code
                 },
                 {withCredentials:true})
                 if(response.data){
@@ -76,7 +78,8 @@ const AddRegionForm=()=>{
                 console.log(region)
                 response = await axios.post(`${apiUrl}/status/regions`,{
                   region: region,
-                  bookingType: bookingType // Add this line
+                  bookingType: bookingType ,
+                  code        // Add this line
                 },
                 {withCredentials:true})
                 if(response.data){
@@ -145,6 +148,13 @@ const AddRegionForm=()=>{
                   label={editRegionId !== null ? "Edit Region" : "New Region"}
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
+                  sx={{ mb: 2 }}
+                />
+                   <TextField
+                  fullWidth
+                  label={editRegionId !== null ? "Edit Code" : "Code"}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
                   sx={{ mb: 2 }}
                 />
         

@@ -731,22 +731,7 @@ selectedCity,
 /> */}
 
           </Grid>
-          <Grid item xs={12} sm={12}>
-          <FormControl fullWidth margin="normal">
-  <InputLabel>Hotel Star Rating</InputLabel>
-  <Select
-    multiple
-    value={hotelStarRating}
-    onChange={(e) => setHotelStarRating(e.target.value)}
-    label="Hotel Star Rating"
-  >
-    <MenuItem value={'3'}>3 Star</MenuItem>
-    <MenuItem value={'4'}>4 Star</MenuItem>
-    <MenuItem value={'5'}>5 Star</MenuItem>
-  </Select>
-</FormControl>
-
-          </Grid>
+         
         </Grid>
 
         {/* Number of Guests */}
@@ -850,7 +835,7 @@ selectedCity,
         {/* Additional Details */}
         <Grid container spacing={2}>
           
-        <Grid item xs={6}>
+        {/* <Grid item xs={6}>
           <TextField
             fullWidth
             label="Print Price"
@@ -859,8 +844,8 @@ selectedCity,
             onChange={(e) => setPrintPrice(e.target.value)}
            
           />
-        </Grid>
-        <Grid item xs={6}>
+        </Grid> */}
+        {/* <Grid item xs={6}>
           <TextField
             fullWidth
             label="Selling Price"
@@ -869,7 +854,7 @@ selectedCity,
             onChange={(e) => setSellingPrice(e.target.value)}
            
           />
-        </Grid>
+        </Grid> */}
 
   
 </Grid>

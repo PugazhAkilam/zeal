@@ -114,8 +114,8 @@ const columnsByType = {
   { field: "fareType", headerName: "Fare Type", width: 120 },
 
   // Correct format for date columns
-  createDateColumn('departureDate', 'Departure Date'),
-  createDateColumn('returnDate', 'Return Date'),
+  // createDateColumn('departureDate', 'Departure Date'),
+  // createDateColumn('returnDate', 'Return Date'),
   // createDateColumn('segment1Date', 'Segment 1 Date'),
   // createDateColumn('segment2Date', 'Segment 2 Date'),
   // createDateColumn('segment3Date', 'Segment 3 Date'),
@@ -142,7 +142,7 @@ const columnsByType = {
   { field: "adults", headerName: "Adults", width: 100 },
   { field: "children", headerName: "Children", width: 100 },
   { field: "infants", headerName: "Infants", width: 100 },
-  { field: "childrenAges", headerName: "Children Ages", width: 140 },
+  // { field: "childrenAges", headerName: "Children Ages", width: 140 },
  
   { field: "bookingStatus", headerName: "Booking Status", width: 140 ,renderCell:statusTemplate},
   { field: "remarks", headerName: "Remarks", width: 200 },

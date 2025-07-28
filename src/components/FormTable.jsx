@@ -28,6 +28,7 @@ const FormTable = () => {
   const [queryByUserCode, setQueryByUserCode] = useState('');
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [cnfCode,seCnfCode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -45,8 +46,10 @@ const [selectedBookingType, setSelectedBookingType] = useState('');
 const { user, loading: authLoading, error: authError } = useAuth();
    const [userDetails,setUserDetails] = useState({});
 const navigate = useNavigate();
-  const handleAddToQuery = async (rowData) => {
+  const handleAddToQuery = async (rowData,action) => {
     console.log("rowData",rowData);
+    console.log("action",action);
+    
     sessionStorage.setItem('returnToLocation', window.location.pathname);
    
     
@@ -56,14 +59,16 @@ const navigate = useNavigate();
         navigate('/admin/flight', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+            action:action // Pass the action type
           } 
         });
       }else if(user.userType===3){
         navigate('/anchor/flight', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+              action:action // Pass the action type
           } 
         });
       }
@@ -73,7 +78,8 @@ const navigate = useNavigate();
           state: { 
             bookingData:rowData,
             isEditing: true,
-            sourceType:rowData.SourceType
+            sourceType:rowData.SourceType,
+              action:action // Pass the action type
           } 
         });
       }else if(user.userType===3){
@@ -81,7 +87,8 @@ const navigate = useNavigate();
           state: { 
             bookingData:rowData,
             isEditing: true,
-            sourceType:rowData.SourceType
+            sourceType:rowData.SourceType,
+              action:action // Pass the action type
           } 
         });
       }
@@ -90,14 +97,16 @@ const navigate = useNavigate();
         navigate('/admin/travel', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+              action:action // Pass the action type
           } 
         });
       }else if(user.userType===3){
         navigate('/anchor/travel', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+              action:action // Pass the action type
           } 
         });
       }
@@ -106,14 +115,16 @@ const navigate = useNavigate();
         navigate('/admin/visa', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+              action:action // Pass the action type
           } 
         });
       }else if(user.userType===3){
         navigate('/anchor/visa', { 
           state: { 
             bookingData:rowData,
-            isEditing: true
+            isEditing: true,
+              action:action // Pass the action type
           } 
         });
       }
@@ -192,7 +203,7 @@ const navigate = useNavigate();
       setLoading(true);
       
       // Choose which API to call based on active tab
-      const fetchFunction = (activeTab === 0 || activeTab === 2) ? fetchBookings : fetchMyBookings;
+      const fetchFunction = (activeTab === 0 || activeTab === 2 || activeTab===3) ? fetchBookings : fetchMyBookings;
 
       
       const data = await fetchFunction({
@@ -200,7 +211,8 @@ const navigate = useNavigate();
         startDate: startDate?.toISOString(),
         endDate: endDate?.toISOString(),
         search: searchQuery,
-       activetab:activeTab
+       activetab:activeTab,
+       cnfCode:cnfCode,
       });
 
       const bookings = data.data;
@@ -235,6 +247,7 @@ const navigate = useNavigate();
     setStartDate(null);
     setEndDate(null);
     setSearchQuery('');
+    seCnfCode('');
     fetchBookingsData();
   };
   
@@ -255,7 +268,8 @@ const navigate = useNavigate();
         <Tabs value={activeTab} onChange={handleTabChange}>
           <Tab label="Pending Bookings" />
           <Tab label="My Pending Bookings" />
-          <Tab label="All Bookings" />
+          <Tab label="All InProgress Bookings" />
+            <Tab label="Complted Bookings" />
           {/* {user && (user.userType == 1 || user.userType == 2) &&
   <Tab label="All Bookings" />
 } */}
@@ -274,16 +288,38 @@ const navigate = useNavigate();
           setSearchQuery={setSearchQuery}
           handleSearch={handleSearch}
           handleClear={handleClear}
+          activeTab={activeTab}
+          cnfCode={cnfCode}
+          seCnfCode={seCnfCode}
         />
 
-        <Box sx={{ height: 700, width: '100%' }}>
-          <DataGrid
+<Box sx={{ height: 700, width: '100%' }}>
+        <DataGrid
             rows={rows}
             columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery,handleOpenDialogBox, hasInProcessQuery,user.userType,activeTab,handleTrackQuery)}
             pageSize={10}
             rowsPerPageOptions={[10, 25, 50]}
             loading={loading}
             getRowId={(row) => row.UniqueId}
+            getRowClassName={(params) => {
+              const createdDate = new Date(params.row.CreatedOn);
+              const today = new Date();
+              const threeDaysAgo = new Date();
+              threeDaysAgo.setDate(today.getDate() - 3);
+              
+              // Future date (red)
+              if (createdDate > today) {
+                return 'future-date-row';
+              }
+              // Last 3 days (green)
+              else if (createdDate >= threeDaysAgo) {
+                return 'recent-date-row';
+              }
+              // Older dates (blue)
+              else {
+                return 'older-date-row';
+              }
+            }}
             sx={{
               '& .MuiDataGrid-cell': {
                 borderRight: '1px solid #e0e0e0',
@@ -292,12 +328,34 @@ const navigate = useNavigate();
               '& .MuiDataGrid-columnHeader': {
                 borderRight: '1px solid #e0e0e0',
                 borderBottom: '2px solid #e0e0e0',
-                backgroundColor: '#1976d2',
+                backgroundColor: '#2e7d32',
                 color: 'white'
               },
               '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#1976d2',
+                backgroundColor: '#2e7d32',
                 color: 'white'
+              },
+              '& .future-date-row': {
+                backgroundColor: '#ffcdd2', // Light red for future dates
+                color: 'black',
+                '&:hover': {
+                  backgroundColor: '#ef9a9a', // Darker red on hover
+                  
+                },
+              },
+              '& .recent-date-row': {
+                backgroundColor: '#c8e6c9', // Light green for recent dates (last 3 days)
+                color: 'black',
+                '&:hover': {
+                  backgroundColor: '#a5d6a7', // Darker green on hover
+                },
+              },
+              '& .older-date-row': {
+                backgroundColor: '#bbdefb', // Light blue for older dates
+                color: 'black',
+                '&:hover': {
+                  backgroundColor: '#90caf9', // Darker blue on hover
+                },
               },
             }}
           />

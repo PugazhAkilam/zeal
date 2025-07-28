@@ -29,6 +29,7 @@ export const getMenuItems = (user,loading) => {
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/superadmin/flight' },
             { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
+            { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
             // { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
             { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
           ]
@@ -49,6 +50,7 @@ export const getMenuItems = (user,loading) => {
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/admin/flight' },
             { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
+            { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
         // { text: 'Travel', icon: <LuggageIcon />, path: '/admin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/admin/visa' },
           ]
@@ -68,6 +70,7 @@ export const getMenuItems = (user,loading) => {
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/anchor' },
         { text: 'Flight', icon: <FlightIcon />, path: '/anchor/flight' },
         { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
+        { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
         // { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
         // { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },

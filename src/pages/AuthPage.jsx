@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Box, TextField, Button, Typography, Link } from '@mui/material';
+import { Box, TextField, Button, Typography, Link, FormControl, InputLabel, OutlinedInput, InputAdornment, IconButton } from '@mui/material';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
 import { useNavigate } from 'react-router-dom';
 
@@ -15,14 +17,19 @@ const AuthPage = () => {
   // Add this line
   const { login } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
+  const [authMethod, setAuthMethod] = useState('password'); // 'otp' or 'password'
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     dob: null,
     mobile: '',
+    password: '',
+    confirmPassword: '',
     otp: ['', '', '', '', '', '']
   });
   const [showOTP, setShowOTP] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const navigate=useNavigate()
   const handleChange = (e) => {
@@ -48,36 +55,81 @@ const AuthPage = () => {
     }
   };
 
+  const handleClickShowPassword = () => {
+    setShowPassword(!showPassword);
+  };
+
+  const handleClickShowConfirmPassword = () => {
+    setShowConfirmPassword(!showConfirmPassword);
+  };
+
+  const handleMouseDownPassword = (event) => {
+    event.preventDefault();
+  };
+
   const handleAuthenticate = async () => {
     try {
       if (isLogin) {
-        // Log email when Send OTP button is clicked
-        //console.log("Send OTP button clicked - Email:", formData.email);
-        
-        // Call API to send OTP
-        const response = await fetch(`${apiUrl}/auth/send-otp`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ email: formData.email }),
-          credentials: 'include'
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          setShowOTP(true);
-          toast.success('OTP sent to your email');
+        if (authMethod === 'otp') {
+          // Call API to send OTP
+          const response = await fetch(`${apiUrl}/auth/send-otp`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email: formData.email }),
+            credentials: 'include'
+          });
+          
+          const data = await response.json();
+          
+          if (data.success) {
+            setShowOTP(true);
+            toast.success('OTP sent to your email');
+          } else {
+            toast.error(data.message || 'Failed to send OTP');
+          }
         } else {
-          toast.error(data.message || 'Failed to send OTP');
+          // Handle password login
+          const response = await fetch(`${apiUrl}/auth/login`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: formData.email,
+              password: formData.password
+            }),
+            credentials: 'include'
+          });
+          
+          const data = await response.json();
+          
+          if (data.success) {
+            login(data.user);
+            
+            // Redirect based on user type
+            if (data.user.userType === 1) {
+              navigate('/superadmin');
+            } else if (data.user.userType === 2) {
+              navigate('/admin');
+            } else if (data.user.userType === 3) {
+              navigate('/anchor');
+            } else {
+              navigate('/401');
+            }
+            
+            toast.success('Login successful!');
+          } else {
+            toast.error(data.message || 'Login failed');
+          }
         }
       } else {
-        // Log name, email, dob, mobile when Register button is clicked
-       // console.log("Register button clicked - Name:", formData.name);
-      //  console.log("Register button clicked - Email:", formData.email);
-       // console.log("Register button clicked - DOB:", formData.dob);
-       // console.log("Register button clicked - Mobile:", formData.mobile);
+        // Validate password match for registration
+        if (authMethod === 'password' && formData.password !== formData.confirmPassword) {
+          toast.error('Passwords do not match');
+          return;
+        }
         
         // Call API to register user
         const response = await fetch(`${apiUrl}/auth/register`, {
@@ -89,33 +141,39 @@ const AuthPage = () => {
             name: formData.name,
             email: formData.email,
             dob: formData.dob,
-            mobile: formData.mobile
+            mobile: formData.mobile,
+            password: authMethod === 'password' ? formData.password : undefined
           }),
         });
         
         const data = await response.json();
         
         if (data.success) {
-          setShowOTP(true);
-          toast.success('Registration successful! OTP sent to your email');
+          if (authMethod === 'otp') {
+            setShowOTP(true);
+            toast.success('Registration successful! OTP sent to your email');
+          } else {
+            toast.success('Registration successful! Please login');
+            setIsLogin(true);
+          }
         } else {
           toast.error(data.message || 'Registration failed');
         }
       }
     } catch (error) {
-    //  console.error('Authentication error:', error);
-    toast.error('An error occurred during authentication');
+      toast.error('An error occurred during authentication');
     }
   };
   
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    if (authMethod === 'password') {
+      handleAuthenticate();
+      return;
+    }
+    
     try {
-      // Log email and OTP as a string when Login button is clicked
-    //  console.log("Login button clicked - Email:", formData.email);
-    //  console.log("Login button clicked - OTP:", formData.otp.join(''));
-      
       // Call API to verify OTP
       const response = await fetch(`${apiUrl}/auth/verify-otp`, {
         method: 'POST',
@@ -126,14 +184,12 @@ const AuthPage = () => {
           email: formData.email,
           otp: formData.otp.join('')
         }),
-        // Add credentials to allow cookies to be sent and received
-        credentials: 'include' // Important for cookies
+        credentials: 'include'
       });
       
       const data = await response.json();
       
       if (data.success) {
-        // Use the login function from context
         login(data.user);
         
         // Redirect based on user type
@@ -141,11 +197,9 @@ const AuthPage = () => {
           navigate('/superadmin');
         } else if (data.user.userType === 2) {
           navigate('/admin');
-
-        } 
-        else if (data.user.userType === 3) {
-          navigate('/anchor')
-        }else {
+        } else if (data.user.userType === 3) {
+          navigate('/anchor');
+        } else {
           navigate('/401');
         }
         
@@ -162,26 +216,19 @@ const AuthPage = () => {
     
     <Box sx={{
         minHeight: '100vh',
-  
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         p: 3,
-    
     }}>
       <Box sx={{
-        
-       
         width: '100%',
-     
-    p: 4,
-    borderRadius: 4,
-    // backgroundColor: 'rgba(255, 255, 255, 0.6)',
-    backdropFilter: 'blur(10px)',
-    // color: '#fff',
-    boxShadow: 5,
+        p: 4,
+        borderRadius: 4,
+        backdropFilter: 'blur(10px)',
+        boxShadow: 5,
         gap: 4,
         display: 'flex',
         maxWidth: 1200,
@@ -194,6 +241,22 @@ const AuthPage = () => {
             {isLogin ? 'Login' : 'Sign up'}
           </Typography>
           
+          <Box sx={{ mb: 2 }}>
+            <Button 
+              variant={authMethod === 'otp' ? "contained" : "outlined"}
+              onClick={() => setAuthMethod('otp')}
+              sx={{ mr: 1 }}
+            >
+              OTP Login
+            </Button>
+            <Button 
+              variant={authMethod === 'password' ? "contained" : "outlined"}
+              onClick={() => setAuthMethod('password')}
+            >
+              Password Login
+            </Button>
+          </Box>
+          
           <form onSubmit={handleSubmit}>
             {!isLogin && (
               <>
@@ -204,7 +267,6 @@ const AuthPage = () => {
                   value={formData.name}
                   onChange={handleChange}
                   margin="normal"
-               
                 />
                 
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -216,7 +278,6 @@ const AuthPage = () => {
                       textField: {
                         fullWidth: true,
                         margin: 'normal',
-                  
                       }
                     }}
                   />
@@ -230,7 +291,6 @@ const AuthPage = () => {
                   value={formData.mobile}
                   onChange={handleChange}
                   margin="normal"
-               
                 />
               </>
             )}
@@ -243,13 +303,64 @@ const AuthPage = () => {
               value={formData.email}
               onChange={handleChange}
               margin="normal"
-             
               InputProps={{
                 readOnly: showOTP
               }}
             />
 
-            {!showOTP ? (
+            {authMethod === 'password' && (
+              <FormControl fullWidth margin="normal" variant="outlined">
+                <InputLabel htmlFor="password">Password</InputLabel>
+                <OutlinedInput
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={formData.password}
+                  onChange={handleChange}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="toggle password visibility"
+                        onClick={handleClickShowPassword}
+                        onMouseDown={handleMouseDownPassword}
+                        edge="end"
+                      >
+                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                  label="Password"
+                />
+              </FormControl>
+            )}
+
+            {!isLogin && authMethod === 'password' && (
+              <FormControl fullWidth margin="normal" variant="outlined">
+                <InputLabel htmlFor="confirmPassword">Confirm Password</InputLabel>
+                <OutlinedInput
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <IconButton
+                        aria-label="toggle password visibility"
+                        onClick={handleClickShowConfirmPassword}
+                        onMouseDown={handleMouseDownPassword}
+                        edge="end"
+                      >
+                        {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  }
+                  label="Confirm Password"
+                />
+              </FormControl>
+            )}
+
+            {authMethod === 'otp' && !showOTP ? (
               <Button
                 variant="contained"
                 fullWidth
@@ -265,7 +376,23 @@ const AuthPage = () => {
               >
               {isLogin ? 'Send OTP' : 'Register'}
               </Button>
-            ) : (
+            ) : authMethod === 'password' ? (
+              <Button
+                type="submit"
+                variant="contained"
+                fullWidth
+                sx={{
+                  mt: 3,
+                  mb: 2,
+                  bgcolor: '#90caf9',
+                  '&:hover': { bgcolor: '#42a5f5' },
+                  height: '48px',
+                  borderRadius: '8px'
+                }}
+              >
+                {isLogin ? 'Login' : 'Register'}
+              </Button>
+            ) : showOTP && (
               <Box sx={{ mt: 3 }}>
                 <Typography variant="subtitle1" sx={{ mb: 2 }}>
                   Enter OTP sent to your email
@@ -326,8 +453,6 @@ const AuthPage = () => {
                 {isLogin ? 'Register here' : 'Login here'}
               </Link>
             </Typography> */}
-            
-            
           </form>
         </Box>
      
@@ -337,7 +462,6 @@ const AuthPage = () => {
             alt="Sign up illustration"
             style={{ maxWidth: '100%', height: 'auto' }}
           />
-          
         </Box>
       </Box>  
     </Box>

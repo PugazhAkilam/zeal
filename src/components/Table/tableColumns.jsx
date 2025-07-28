@@ -122,12 +122,52 @@ const formatDate = (value) => {
               borderRadius: '4px',
               cursor: 'pointer'
             }}
-            onClick={() => handleAddToQuery(params.row)}
+            onClick={() => handleAddToQuery(params.row,"pick")}
           >
             Add to Pick
           </button>
         )
       },
+      cnfColumn: {
+  field: 'action',
+  headerName: 'Action',
+  width: 200,
+
+  sortable: false,
+  filterable: false,
+  renderCell: (params) => (
+    <div style={{ display: 'flex', gap: '8px',justifyContent: 'center',marginTop: '14px' }}>
+      <button
+        style={{
+          padding: '4px 8px',
+          backgroundColor: '#388e3c', // green
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer'
+        }}
+         onClick={() => handleAddToQuery(params.row,"reissue")}>
+      
+        Re-Issue
+      </button>
+
+      <button
+        style={{
+          padding: '4px 8px',
+          backgroundColor: '#d32f2f', // red
+          color: 'white',
+          border: 'none',
+          borderRadius: '4px',
+          cursor: 'pointer'
+        }}
+          onClick={() => handleAddToQuery(params.row,"cancel")}
+      >
+        Cancel
+      </button>
+    </div>
+  )
+}
+,
       sourceTypeColumn: {
         field: 'SourceType',
         headerName: 'Booking Type',
@@ -344,8 +384,9 @@ const formatDate = (value) => {
     const hotel = createHotelColumns(handleOpenDialogBox);
     const travel = createTravelPackageColumns();
     const visa = createVisaColumns();
-    console.log("usertypetable",usertype);
-
+    console.log("usertypetable",usertype,);
+   console.log("activeTab",activeTab);
+   
     
     
     const commonColumnsList = [
@@ -353,7 +394,9 @@ const formatDate = (value) => {
       ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
       ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
 
-      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
+      ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+
+      ...((activeTab === 3) ? [common.cnfColumn] : []),
       common.userCodeColumn,
       common.sourceTypeColumn,
       common.customername,
@@ -377,8 +420,8 @@ const formatDate = (value) => {
           common.indexColumn,
           ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
-      
+           ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+       ...((activeTab === 3) ? [common.cnfColumn] : []),
           common.userCodeColumn,
         
           common.sourceTypeColumn,
@@ -391,12 +434,8 @@ const formatDate = (value) => {
           common.adultsColumn,
           common.childrenColumn,
           common.infantsColumn,
-          common.childrenAgesColumn,
-          flight.departureDate,
-          flight.returnDate,
-          flight.segment1Date,
-          flight.segment2Date,
-          flight.segment3Date,
+    
+      
           common.createdOnColumn,
           common.remarksColumn
         ];
@@ -406,8 +445,8 @@ const formatDate = (value) => {
           common.indexColumn,
           ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
-         
+           ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+          ...((activeTab === 3) ? [common.cnfColumn] : []),
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,
@@ -435,8 +474,8 @@ const formatDate = (value) => {
             common.indexColumn,
             ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
             ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
-            ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
-    
+            ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+     ...((activeTab === 3) ? [common.cnfColumn] : []),
             common.userCodeColumn,
             common.sourceTypeColumn,
             common.customername,
@@ -465,8 +504,8 @@ const formatDate = (value) => {
           common.indexColumn,
           ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
-      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
-      
+    ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+       ...((activeTab === 3) ? [common.cnfColumn] : []),
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,
@@ -493,8 +532,8 @@ const formatDate = (value) => {
           common.indexColumn,
           ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
-      ...((activeTab === 2 && usertype === 3) ? [] : [common.addToQueryColumn]),
-         
+     ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+          ...((activeTab === 3) ? [common.cnfColumn] : []),
           common.userCodeColumn,
           common.sourceTypeColumn,
           common.customername,

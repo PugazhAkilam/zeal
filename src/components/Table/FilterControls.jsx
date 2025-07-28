@@ -14,7 +14,10 @@ const FilterControls = ({
   searchQuery,
   setSearchQuery,
   handleSearch,
-  handleClear
+  handleClear,
+  activeTab,
+  cnfCode,
+  seCnfCode
 }) => {
   return (
     <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
@@ -43,6 +46,22 @@ const FilterControls = ({
       }}
     
       />
+      { activeTab === 3 && (
+        <TextField
+        label="CNF CODE"
+        value={cnfCode}
+        onChange={(e) => seCnfCode(e.target.value)}
+        placeholder="Enter CNF CODE"
+      onKeyDown={(e)=>{
+        if(e.key==='Enter'){
+          handleSearch();
+        }
+      }}
+    
+      />
+      )}
+        
+
 
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DatePicker

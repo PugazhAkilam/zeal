@@ -18,6 +18,7 @@ import AdminDashboard from '../components/admin/Reports';
 import Setting from '../components/admin/Settings/index';
 import ProtectedRoute from './protect.routes';
 import AdminManagement from '../components/admin/AdminManagement';
+import Hotel from '../components/bookings/Hotel';
 
 const AppRoutes = () => {
   return (
@@ -52,6 +53,7 @@ const AppRoutes = () => {
           <Route index element={<WelcomeDashboard />} />
           <Route path="flight" element={<FlightBookingForm />} />
           <Route path="hotel" element={<HotelBooking />} />
+          <Route path="hotel2" element={<Hotel />} />
           <Route path="travel" element={<TravelPackage />} />
           <Route path="visa" element={<VisaPocess />} />
           <Route path="profile" element={<ProfilePage />} />

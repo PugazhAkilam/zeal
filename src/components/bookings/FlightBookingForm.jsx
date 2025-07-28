@@ -19,8 +19,10 @@ const FlightBookingForm = () => {
   // Add these at the top of the component
   const location = useLocation();
   const navigate = useNavigate();
-  const { bookingData, isEditing } = location.state || { bookingData: null, isEditing: false };
-    
+  const { bookingData, isEditing,action } = location.state || { bookingData: null, isEditing: false,action:"pick" };
+      
+  console.log(action,"action");
+  
      console.log("bookingData",bookingData);
     
   // Convert string dates to dayjs objects
@@ -35,7 +37,9 @@ const FlightBookingForm = () => {
   const [fareType, setFareType] = useState(bookingData?.fareType ? [bookingData?.fareType] : ['Normal']);
   const [departureDate, setDepartureDate] = useState(convertToDate(bookingData?.departureDate));
   const [returnDate, setReturnDate] = useState(convertToDate(bookingData?.returnDate));
-
+ const  [pnrCode,setPNRCode]=useState(bookingData?.pnrCode||'');
+  // Add this with your other useState declarations (around line 40-45)
+ 
   const [adults, setAdults] = useState(bookingData?.adults || 1);
   const [bookingType, setBookingType] = useState('Domestic');
   const [children, setChildren] = useState(bookingData?.children || 0);
@@ -43,7 +47,7 @@ const FlightBookingForm = () => {
   const [childrenAge, setChildrenAge] = useState(bookingData?.childrenAges || '');
   const [mobileNumber, setMobileNumber] = useState(bookingData?.mobileNumber || '');
   const [customername, setCustomerName] = useState(bookingData?.customername || '');
-  const [bookingStatus, setBookingStatus] = useState(bookingData?.bookingStatus || 'Pending');
+  const [bookingStatus, setBookingStatus] = useState(bookingData?.bookingStatus ||bookingData?.BookingStatus || 'Pending');
   const [tripTypeDetails, setTripTypeDetails] = useState(bookingData?.tripTypeDetails || '');
   // Add this with your other useState declarations (around line 40-45)
   const [remarks, setRemarks] = useState(bookingData?.remarks || '');
@@ -173,7 +177,8 @@ setFareType(fetchedBooking.fareType ?
       const response = await getAllRegions(bookingType); // Pass the bookingType state
       if(response.success){
         // Extract region names from the objects
-        const regionNames = response.data.map(region => region.Region_Name);
+        const regionNames = response.data.map(region => `${region.Region_Name} - (${region.Region_Id})`);
+
         setFromCityOptions(regionNames);
         setToCityOptions(regionNames);
         // If we're editing and have city pairs, set the options to include them
@@ -243,7 +248,8 @@ setFareType(fetchedBooking.fareType ?
         customername,
         bookingStatus,
         remarks: remarks,
-        cityPairs  
+        cityPairs  ,
+        pnrCode
       };
 
       let response;
@@ -359,13 +365,12 @@ setFareType(fetchedBooking.fareType ?
         <Grid container spacing={4}>
           <Grid item xs={6}>
           <TextField
+          disabled={isEditing || action === "reissue" || action === "cancel"}
               fullWidth
               label="Mobile Number"
               placeholder="90000 80000"
               margin="normal"
-              inputProps={{
-                readOnly: isEditing, // Make readonly when in editing mode
-              }}
+          
               value={mobileNumber}
               onChange={(e) => {
                 setMobileNumber(e.target.value);
@@ -381,9 +386,7 @@ setFareType(fetchedBooking.fareType ?
             <TextField
               fullWidth
               label="Name"
-              inputProps={{
-                readOnly: isEditing, // Make readonly when in editing mode
-              }}
+               disabled={isEditing || action === "reissue" || action === "cancel"}
               placeholder="Enter Customer name"
               margin="normal"
               value={customername}
@@ -395,7 +398,9 @@ setFareType(fetchedBooking.fareType ?
         {/* Trip Type and Fare Type */}
         <Grid container spacing={4}>
           <Grid item xs={6} sm={6}>
-            <FormControl fullWidth margin="normal">
+            <FormControl fullWidth margin="normal"
+             disabled={ action === "reissue" || action === "cancel"}
+            >
               <InputLabel>Trip Type</InputLabel>
               <Select
                 value={tripType}
@@ -413,6 +418,7 @@ setFareType(fetchedBooking.fareType ?
               freeSolo
               fullWidth
               multiple
+               disabled={ action === "reissue" || action === "cancel"} // disable autocomplete
               options={["Normal", "Refundable", "Non-Refundable"]}
               value={fareType}
               onChange={(event, newValue) => setFareType(newValue)}
@@ -428,7 +434,7 @@ setFareType(fetchedBooking.fareType ?
           </Grid>
         </Grid>
         <Grid item xs={12} sm={6}>
-            <FormControl fullWidth margin="normal">
+            <FormControl fullWidth margin="normal"     disabled={ action === "reissue" || action === "cancel"} >
               <InputLabel >Booking Type</InputLabel>
               <Select
                 value={bookingType}
@@ -455,6 +461,7 @@ setFareType(fetchedBooking.fareType ?
                 freeSolo
                 options={fromCityOptions}
                 inputValue={pair.from}
+                    disabled={ action === "reissue" || action === "cancel"} 
                 onInputChange={(event, newValue, reason) => {
                   if (reason !== 'reset') {
                     handleCityChange(index, 'from', newValue);
@@ -477,6 +484,7 @@ setFareType(fetchedBooking.fareType ?
             <Grid item xs={tripType==='Multicity'?4:6}>
               <Autocomplete
                 freeSolo
+                    disabled={ action === "reissue" || action === "cancel"} 
                 options={toCityOptions}
                 inputValue={pair.to}
                 onInputChange={(event, newValue, reason) => {
@@ -505,6 +513,8 @@ setFareType(fetchedBooking.fareType ?
                   label={`Departure Date ${index + 1}`}
                   value={pair.departureDate}
                   onChange={(newValue) => handleCityDateChange(index, newValue)}
+                  disabled={action === "reissue" || action === "cancel"} // disable the DatePicker
+                  format="DD-MM-YYYY" // <-- this sets the format
                   slotProps={{
                     textField: {
                       fullWidth: true,
@@ -539,7 +549,9 @@ setFareType(fetchedBooking.fareType ?
                 <DatePicker
                   label="Departure Date"
                   value={departureDate}
+                  format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
+                    disabled={ action === "reissue" || action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -551,7 +563,9 @@ setFareType(fetchedBooking.fareType ?
                 <DatePicker
                   label="Departure Date"
                   value={departureDate}
+                     format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
+                    disabled={ action === "reissue" || action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -559,7 +573,9 @@ setFareType(fetchedBooking.fareType ?
                 <DatePicker
                   label="Return Date"
                   value={returnDate}
+                     format="DD-MM-YYYY"
                   onChange={(newValue) => setReturnDate(newValue)}
+                    disabled={ action === "reissue" || action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -585,53 +601,133 @@ setFareType(fetchedBooking.fareType ?
                 }}
                 type="text"
                 fullWidth
+                  disabled={ action === "reissue" || action === "cancel"}
               />
             </Grid>
           ))}
         </Grid>
 
         <Grid container spacing={2} sx={{ mt: 1 }}>
-          <Grid item xs={6}>
-            <TextField
-              fullWidth
-              label="Age of Children"
-              placeholder="e.g. 5, 7"
-              margin="normal"
-              value={childrenAge}
-              onChange={(e) => setChildrenAge(e.target.value)}
-            />
-          </Grid>
-        { isEditing && (
-          <Grid item xs={6}>
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Booking Status</InputLabel>
-            <Select 
-              value={bookingStatus}
-              onChange={(e) => setBookingStatus(e.target.value)}
-              label="Booking Status"
-            >
-              {statusOptions.length > 0 ? (
-                statusOptions.map((status) => (
-                  <MenuItem key={status.Id} value={status.Stat_Desc}>
-                    {status.Stat_Desc}
-                  </MenuItem>
-                ))
-              ) : (
-                // Fallback to hardcoded values if API fails
-                [
-                  <MenuItem key="pending" value="Pending">Pending</MenuItem>,
-                  <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
-                  <MenuItem key="completed" value="Completed">Completed</MenuItem>
-                ]
-              )}
-            </Select>
-          </FormControl>
-        </Grid>
-        )
-
-        }
           
-        </Grid>
+          { isEditing && (
+            <Grid item xs={6}>
+            <FormControl fullWidth margin="normal"   disabled={action === "reissue" || action === "cancel"}>
+              <InputLabel>Booking Status</InputLabel>
+              <Select 
+                value={bookingStatus}
+                onChange={(e) => setBookingStatus(e.target.value)}
+                label="Booking Status"
+              >
+                {statusOptions.length > 0 ? (
+                  statusOptions.map((status) => (
+                    <MenuItem key={status.Id} value={status.Stat_Desc}>
+                      {status.Stat_Desc}
+                    </MenuItem>
+                  ))
+                ) : (
+                  // Fallback to hardcoded values if API fails
+                  [
+                    <MenuItem key="pending" value="Pending">Pending</MenuItem>,
+                    <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
+                    <MenuItem key="completed" value="Completed">Completed</MenuItem>
+                  ]
+                )}
+              </Select>
+            </FormControl>
+          </Grid>
+          )}
+  
+          {bookingStatus === "COMPLETED" && (
+            <>
+            <Grid item xs={6}>
+              <TextField
+                fullWidth
+                name="pnrCode"
+                label="CNF CODE"
+                placeholder="Enter CNF Code"
+                margin="normal"
+                value={pnrCode || ""}
+                onChange={(e) => setPNRCode(e.target.value)}
+                required
+              />
+            </Grid>
+            <Grid item xs={12}>
+  <Typography variant="subtitle1" sx={{ mt: 2 }}>
+           Update New Travel Date based on Triptype {tripType}
+            </Typography>
+            </Grid>
+          
+              {cityPairs.map((pair, index) => (
+                <> 
+                 
+                   < Grid item xs={4}>
+                    <Grid container spacing={2} key={index}>
+                   <Typography variant="subtitle1" sx={{ ml: 5, mb: 1,mt:2 }}>
+                    Travel Dates for City {index + 1} </Typography>
+                    </Grid>
+              {tripType==='Multicity' && 
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  label={`Departure Date ${index + 1}`}
+                  value={pair.departureDate}
+                  onChange={(newValue) => handleCityDateChange(index, newValue)}
+                  format="DD-MM-YYYY" // <-- this sets the format
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      margin: 'normal',
+                    },
+                  }}
+                />
+              </LocalizationProvider>
+              }
+            
+            </Grid></>
+        
+   ))}
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+          {tripType === 'Single' && (
+            <Grid container spacing={2} sx={{ ml: 2 }}>
+              <Grid item xs={4}>
+                <DatePicker
+                  label="Departure Date"
+                  value={departureDate}
+                  format="DD-MM-YYYY"
+                  onChange={(newValue) => setDepartureDate(newValue)}
+                  {...datePickerProps}
+                />
+              </Grid>
+            </Grid>
+          )}
+          {tripType === 'Roundtrip' && (
+            <Grid container spacing={2}>
+              <Grid item xs={6}>
+                <DatePicker
+                  label="Departure Date"
+                  value={departureDate}
+                     format="DD-MM-YYYY"
+                  onChange={(newValue) => setDepartureDate(newValue)}
+                  {...datePickerProps}
+                />
+              </Grid>
+              <Grid item xs={6}>
+                <DatePicker
+                  label="Return Date"
+                  value={returnDate}
+                     format="DD-MM-YYYY"
+                  onChange={(newValue) => setReturnDate(newValue)}
+                  {...datePickerProps}
+                />
+              </Grid>
+            </Grid>
+          )}
+        </LocalizationProvider> </>
+        
+            
+          )}
+
+          
+          </Grid>
 
         {/* Remarks */}
         <TextField
