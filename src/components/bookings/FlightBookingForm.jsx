@@ -47,7 +47,7 @@ const FlightBookingForm = () => {
   const [childrenAge, setChildrenAge] = useState(bookingData?.childrenAges || '');
   const [mobileNumber, setMobileNumber] = useState(bookingData?.mobileNumber || '');
   const [customername, setCustomerName] = useState(bookingData?.customername || '');
-  const [bookingStatus, setBookingStatus] = useState(bookingData?.bookingStatus ||bookingData?.BookingStatus || 'Pending');
+  const [bookingStatus, setBookingStatus] = useState(bookingData?.BookingStatus || 'Pending');
   const [tripTypeDetails, setTripTypeDetails] = useState(bookingData?.tripTypeDetails || '');
   // Add this with your other useState declarations (around line 40-45)
   const [remarks, setRemarks] = useState(bookingData?.remarks || '');
@@ -55,6 +55,8 @@ const FlightBookingForm = () => {
   
   // Updated cityPairs state to include departureDate
   const [cityPairs, setCityPairs] = useState([{ from: '', to: '', departureDate: null }]);
+  
+  console.log("bookingstatus",bookingStatus);
   
   // Add this useEffect after your other useEffect hooks
   useEffect(() => {
@@ -71,6 +73,9 @@ const FlightBookingForm = () => {
           if (response.data.success && response.data.bookings.length > 0) {
             const fetchedBooking = response.data.bookings[0];
             
+            console.log("fetchedBooking",fetchedBooking);
+            
+
             // Update all the form fields with the fetched data
             setTripType(fetchedBooking.tripType || 'Single');
             setBookingType(fetchedBooking.bookingType || 'Domestic');
@@ -91,9 +96,9 @@ setFareType(fetchedBooking.fareType ?
             setChildrenAge(fetchedBooking.childrenAges || '');
             setMobileNumber(fetchedBooking.mobileNumber || '');
             setCustomerName(fetchedBooking.customername || '');
-            setBookingStatus(fetchedBooking.bookingStatus || 'Pending');
+            setBookingStatus(fetchedBooking.BookingStatus || 'Pending');
             setRemarks(fetchedBooking.remarks || '');
-            
+            setBookingStatus(fetchedBooking.bookingStatus);
             // Handle city pairs if available
             if (fetchedBooking.CityNames) {
               try {
@@ -260,7 +265,13 @@ setFareType(fetchedBooking.fareType ?
         response = await axios.put(`${apiUrl}/flight/bookings/${bookingData.BookingId||bookingData.id}`, formData, {
           withCredentials: true
         });
-      } else {
+      } else if(action === "reissue") {
+       response = await axios.post(`${apiUrl}/flight/bookings`, formData, {
+          withCredentials: true
+        });
+      }
+      
+      else {
         // Create new booking
         response = await axios.post(`${apiUrl}/flight/bookings`, formData, {
           withCredentials: true
@@ -611,35 +622,37 @@ setFareType(fetchedBooking.fareType ?
           
           { isEditing && (
             <Grid item xs={6}>
-            <FormControl fullWidth margin="normal"   disabled={action === "reissue" || action === "cancel"}>
-              <InputLabel>Booking Status</InputLabel>
-              <Select 
-                value={bookingStatus}
-                onChange={(e) => setBookingStatus(e.target.value)}
-                label="Booking Status"
-              >
-                {statusOptions.length > 0 ? (
-                  statusOptions.map((status) => (
-                    <MenuItem key={status.Id} value={status.Stat_Desc}>
-                      {status.Stat_Desc}
-                    </MenuItem>
-                  ))
-                ) : (
-                  // Fallback to hardcoded values if API fails
-                  [
-                    <MenuItem key="pending" value="Pending">Pending</MenuItem>,
-                    <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>,
-                    <MenuItem key="completed" value="Completed">Completed</MenuItem>
-                  ]
-                )}
-              </Select>
-            </FormControl>
+         {action !== 'cancel' && action !== 'reissue' && (
+  <FormControl fullWidth margin="normal">
+    <InputLabel>Booking Status</InputLabel>
+    <Select 
+      value={bookingStatus}
+      onChange={(e) => setBookingStatus(e.target.value)}
+      label="Booking Status"
+    >
+      {statusOptions.length > 0 ? (
+        statusOptions.map((status) => (
+          <MenuItem key={status.Id} value={status.Stat_Desc}>
+            {status.Stat_Desc}
+          </MenuItem>
+        ))
+      ) : (
+        <>
+          <MenuItem key="pending" value="Pending">Pending</MenuItem>
+          <MenuItem key="inprogress" value="InProgress">InProgress</MenuItem>
+          <MenuItem key="completed" value="Completed">Completed</MenuItem>
+        </>
+      )}
+    </Select>
+  </FormControl>
+)}
+
           </Grid>
           )}
   
           {bookingStatus === "COMPLETED" && (
             <>
-            <Grid item xs={6}>
+            <Grid item  xs={action !== 'cancel' && action !== 'reissue' ? 6 : 12}>
               <TextField
                 fullWidth
                 name="pnrCode"
@@ -649,6 +662,7 @@ setFareType(fetchedBooking.fareType ?
                 value={pnrCode || ""}
                 onChange={(e) => setPNRCode(e.target.value)}
                 required
+                  disabled={action === 'cancel' || action === 'reissue'}
               />
             </Grid>
             <Grid item xs={12}>
@@ -667,18 +681,23 @@ setFareType(fetchedBooking.fareType ?
                     </Grid>
               {tripType==='Multicity' && 
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  label={`Departure Date ${index + 1}`}
-                  value={pair.departureDate}
-                  onChange={(newValue) => handleCityDateChange(index, newValue)}
-                  format="DD-MM-YYYY" // <-- this sets the format
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      margin: 'normal',
-                    },
-                  }}
-                />
+               <DatePicker
+  label={`Departure Date ${index + 1}`}
+  value={pair.departureDate}
+  onChange={(newValue) => handleCityDateChange(index, newValue)}
+  format="DD-MM-YYYY"
+  slotProps={{
+    textField: {
+      fullWidth: true,
+      margin: 'normal',
+      InputProps: {
+        readOnly: action === 'cancel',
+      },
+      disabled: action === 'cancel',
+    },
+  }}
+/>
+
               </LocalizationProvider>
               }
             
@@ -695,6 +714,16 @@ setFareType(fetchedBooking.fareType ?
                   format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
                   {...datePickerProps}
+                   slotProps={{
+    textField: {
+      fullWidth: true,
+      margin: 'normal',
+      InputProps: {
+        readOnly: action === 'cancel',
+      },
+      disabled: action === 'cancel',
+    },
+  }}
                 />
               </Grid>
             </Grid>
@@ -708,6 +737,16 @@ setFareType(fetchedBooking.fareType ?
                      format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
                   {...datePickerProps}
+                   slotProps={{
+    textField: {
+      fullWidth: true,
+      margin: 'normal',
+      InputProps: {
+        readOnly: action === 'cancel',
+      },
+      disabled: action === 'cancel',
+    },
+  }}
                 />
               </Grid>
               <Grid item xs={6}>
@@ -717,6 +756,16 @@ setFareType(fetchedBooking.fareType ?
                      format="DD-MM-YYYY"
                   onChange={(newValue) => setReturnDate(newValue)}
                   {...datePickerProps}
+                   slotProps={{
+    textField: {
+      fullWidth: true,
+      margin: 'normal',
+      InputProps: {
+        readOnly: action === 'cancel',
+      },
+      disabled: action === 'cancel',
+    },
+  }}
                 />
               </Grid>
             </Grid>
@@ -745,14 +794,38 @@ setFareType(fetchedBooking.fareType ?
         {/* Update Buttons */}
         <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
           <Grid item>
-            <Button variant="contained" color="error" onClick={handleCancel}>
-              Cancel
-            </Button>
+            {action !== 'cancel' && (
+  <Button variant="contained" color="error" onClick={handleCancel}>
+    Cancel
+  </Button>
+)}
+
           </Grid>
           <Grid item>
-            <Button variant="contained" color="success" onClick={handleSubmit}>
-              {isEditing ? 'Update Booking' : 'Book Flight'}
-            </Button>
+          <Button
+  variant="contained"
+  color={
+    action === 'cancel'
+      ? 'error'
+      : action === 'reissue'
+        ? 'warning'
+        : isEditing
+          ? 'primary'
+          : 'success'
+  }
+  onClick={handleSubmit}
+>
+  {
+    action === 'reissue'
+      ? 'Re-Create Booking'
+      : action === 'cancel' && bookingStatus?.toLowerCase() === 'completed'
+        ? 'Cancel Completed Booking'
+        : isEditing
+          ? 'Update Booking'
+          : 'Book Flight'
+  }
+</Button>
+
           </Grid>
         </Grid>
       </Paper>

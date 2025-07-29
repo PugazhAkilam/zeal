@@ -49,8 +49,11 @@ function VisaPocess() {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [bookingId, setBookingId] = useState(null);
-  
-
+  const [pnrCode, setPNRCode] = useState('');
+const pageState = location.state || {};
+//const bookingData = pageState.bookingData || null;
+//const isEditing = pageState.isEditing || false;
+//const action = pageState.action || "pick";
   useEffect(() => {
     const fetchCountries = async () => {
       try{
@@ -68,38 +71,46 @@ function VisaPocess() {
     fetchCountries();
   
   },[])
-  useEffect(() => {
-    const fetchStatusOptions = async () => {
-      try {
-        const response = await getStatusesByBookingType(5);
-        if (response.success && response.data) {
-          setStatusOptions(response.data);
-          setBookingStatus(response.data[0].Stat_Desc);
+ useEffect(() => {
+  const fetchStatusOptions = async () => {
+    try {
+      const response = await getStatusesByBookingType(5);
+      if (response.success && response.data) {
+        setStatusOptions(response.data);
+        // Always set default status to the first option if not editing
+        if (!isEditing && !location.state?.bookingData) {
+          setBookingStatus(response.data[0]?.Stat_Desc || 'Pending');
         }
-      } catch (error) {
-        console.error('Error fetching status options:', error);
-        toast.error('Failed to load booking status options');
       }
-    };
-    
-    fetchStatusOptions();
-  }, []);
-
+    } catch (error) {
+      console.error('Error fetching status options:', error);
+      toast.error('Failed to load booking status options');
+      // Set a fallback status
+      setBookingStatus('Pending');
+    }
+  };
+  
+  fetchStatusOptions();
+}, [isEditing, location.state]);
   const handleCountryChange = (event) => {
     const { target: { value } } = event;
     setCountries(typeof value === 'string' ? value.split(',') : value);
   };
   // ... existing code ...
-  
+      const action = pageState.action || 'create';
+
+      
   // Check if we're in edit mode and populate form fields
   useEffect(() => {
     if (location.state && location.state.bookingData && location.state.isEditing) {
       const bookingData = location.state.bookingData;
+  
       setIsEditing(true);
       setBookingId(bookingData.BookingId || bookingData.visa_id);
        
       console.log("bookingData",bookingData);
       console.log("edit",isEditing);
+      console.log("action",location.state.action);
       
         
       // Set form fields based on booking data
@@ -127,6 +138,9 @@ function VisaPocess() {
     }
   }, [location]);
    
+
+  console.log("bookingStatus",bookingStatus);
+  
   const handleSubmit = async (event) => {
     if (event) event.preventDefault();
     const countrie = countries.join(", "); 
@@ -141,7 +155,7 @@ function VisaPocess() {
       childrenAges,
       mobileNumber,
       visaStatus:  bookingStatus,
-  
+    pnrCode,
       remarks,
       customer_name: customername
     };
@@ -256,9 +270,8 @@ function VisaPocess() {
               fullWidth
               label="Mobile Number"
               placeholder="90000 80000"
-              InputProps={{
-                readOnly: isEditing, // Make readonly when in editing mode
-              }}
+               disabled={isEditing || action === 'cancel' || action === 'reissue'} // Disable input when in editing mode
+             
               value={mobileNumber}
               onChange={(e) => {
                 setMobileNumber(e.target.value);
@@ -280,6 +293,7 @@ function VisaPocess() {
               }}
               value={customername}
               onChange={(e) => setCustomerName(e.target.value)}
+              disabled={isEditing || action === 'cancel' || action === 'reissue'} // Disable input when in editing mode
             />
           </Grid>   
           
@@ -291,6 +305,7 @@ function VisaPocess() {
                 <InputLabel id="countries-label">Select Countries (Hold Ctrl or Cmd for multiple)</InputLabel>
                 <Select
                   labelId="countries-label"
+                   disabled={action === 'cancel' || action === 'reissue'}// Disable when editing
                   multiple
                   value={countries}
                   onChange={handleCountryChange}
@@ -326,6 +341,7 @@ function VisaPocess() {
               <FormControl fullWidth>
                 <InputLabel id="visa-type-label">Type of Visa</InputLabel>
                 <Select
+                   disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
                   labelId="visa-type-label"
                   value={visaType}
                   onChange={(e) => setVisaType(e.target.value)}
@@ -344,6 +360,7 @@ function VisaPocess() {
             <Grid item xs={12} md={6}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DatePicker
+              disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
                   label="Travel Date"
                   value={travelDate}
                   onChange={(newValue) => setTravelDate(newValue)}
@@ -364,6 +381,7 @@ function VisaPocess() {
                     label="Adults"
                     type="number"
                     fullWidth
+                  disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
                     value={adults}
                     onChange={(e) => setAdults(Math.max(1, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 1 } }}
@@ -374,6 +392,7 @@ function VisaPocess() {
                     label="Children"
                     type="number"
                     fullWidth
+                 disabled={action === 'cancel' || action === 'reissue'}// Disable when editing
                     value={children}
                     onChange={(e) => setChildren(Math.max(0, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 0 } }}
@@ -384,6 +403,7 @@ function VisaPocess() {
                     label="Infants"
                     type="number"
                     fullWidth
+                    disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
                     value={infants}
                     onChange={(e) => setInfants(Math.max(0, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 0 } }}
@@ -411,6 +431,8 @@ function VisaPocess() {
     <FormControl fullWidth>
       <InputLabel id="visa-status-label">Visa Status</InputLabel>
       <Select 
+
+      disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
 value={bookingStatus}
 onChange={(e) => setBookingStatus(e.target.value)}
 label="Booking Status"
@@ -435,6 +457,37 @@ statusOptions.map((status) => (
             )
 
             }
+             {bookingStatus === "APPROVED" && (
+                        <>
+                        <Grid item  xs={action !== 'cancel' && action !== 'reissue' ? 6 : 12}>
+                          <TextField
+                            fullWidth
+                            name="pnrCode"
+                            label="CNF CODE"
+                            placeholder="Enter CNF Code"
+                            margin="normal"
+                            value={pnrCode || ""}
+                            onChange={(e) => setPNRCode(e.target.value)}
+                            required
+                            disabled={action === 'cancel' || action === 'reissue'}
+                          />
+                        </Grid>
+  <Grid item xs={12} md={6} mt={2}>
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  disabled={action === 'cancel' } // Disable when editing
+                  label="Updated Travel Date"
+                  value={travelDate}
+                  onChange={(newValue) => setTravelDate(newValue)}
+                   format="DD-MM-YYYY"
+                  slotProps={{ textField: { fullWidth: true } }}
+                />
+              </LocalizationProvider>
+            </Grid>
+                       </>
+                    
+                        
+                      )}
         
 
             {/* Remarks */}
@@ -452,15 +505,38 @@ statusOptions.map((status) => (
 
             {/* Submit Button */}
             <Grid container spacing={2} sx={{ mt: 2, justifyContent: 'center' }}>
-  <Grid item>
+   <Grid item>
+              {action !== 'cancel' && (
     <Button variant="contained" color="error" onClick={handleCancel}>
       Cancel
     </Button>
-  </Grid>
+  )}
+  
+            </Grid>
   <Grid item>
-    <Button variant="contained" color="success" onClick={handleSubmit}>
-      {isEditing ? 'Update Visa Booking' : 'Book Visa'}
-    </Button>
+   <Button
+     variant="contained"
+     color={
+       action === 'cancel'
+         ? 'error'
+         : action === 'reissue'
+           ? 'warning'
+           : isEditing
+             ? 'primary'
+             : 'success'
+     }
+     onClick={handleSubmit}
+   >
+     {
+       action === 'reissue'
+         ? 'Re-Create Booking'
+         : action === 'cancel' && bookingStatus?.toLowerCase() === 'approved'
+           ? 'Cancel Completed Booking'
+           : isEditing
+             ? 'Update Booking'
+             : 'Book Flight'
+     }
+   </Button>
   </Grid>
 </Grid>
           </Grid>
