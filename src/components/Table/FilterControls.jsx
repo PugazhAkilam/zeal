@@ -46,21 +46,21 @@ const FilterControls = ({
       }}
     
       />
-      { activeTab === 3 && (
-        <TextField
-        label="CNF CODE"
-        value={cnfCode}
-        onChange={(e) => seCnfCode(e.target.value)}
-        placeholder="Enter CNF CODE"
-      onKeyDown={(e)=>{
-        if(e.key==='Enter'){
-          handleSearch();
-        }
-      }}
     
-      />
-      )}
-        
+        { (activeTab === 3 || activeTab === 7) && (
+  <TextField
+    label="CNF CODE"
+    value={cnfCode}
+    onChange={(e) => seCnfCode(e.target.value)}
+    placeholder="Enter CNF CODE"
+    onKeyDown={(e) => {
+      if (e.key === 'Enter') {
+        handleSearch();
+      }
+    }}
+  />
+)}
+
 
 
       <LocalizationProvider dateAdapter={AdapterDayjs}>

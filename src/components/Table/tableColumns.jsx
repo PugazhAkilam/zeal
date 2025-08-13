@@ -29,61 +29,61 @@ const formatDate = (value) => {
         width: 100,
         renderCell: (params) => rows.indexOf(params.row) + 1
       }, // Add Cancel Query column
-      cancelQueryColumn: {
-        field: 'cancelQuery',
-        headerName: 'Cancel Query',
-        width: 150,
-        sortable: false,
-        filterable: false,
-        renderCell: (params) => (
-          <button
-            style={{
-              padding: '6px 12px',
-              backgroundColor: '#d32f2f',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-            onClick={() => {
-              // Show confirmation alert
-              Swal.fire({
-                title: 'Are you sure?',
-                text: 'Do you want to cancel this query?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, cancel it!'
-              }).then((result) => {
-                if (result.isConfirmed) {
-                  // Call the updateQueryStatus function to cancel the query
-                  updateQueryStatus(params.row, 'Cancelled')
-                    .then(() => {
-                      Swal.fire(
-                        'Cancelled!',
-                        'The query has been cancelled.',
-                        'success'
-                      );
-                      // Refresh the data
-                      window.location.reload();
-                    })
-                    .catch((error) => {
-                      console.error('Error cancelling query:', error);
-                      Swal.fire(
-                        'Error!',
-                        'There was an error cancelling the query.',
-                        'error'
-                      );
-                    });
-                }
-              });
-            }}
-          >
-            Cancel Query
-          </button>
-        )
-      },
+      // cancelQueryColumn: {
+      //   field: 'cancelQuery',
+      //   headerName: 'Cancel Query',
+      //   width: 150,
+      //   sortable: false,
+      //   filterable: false,
+      //   renderCell: (params) => (
+      //     <button
+      //       style={{
+      //         padding: '6px 12px',
+      //         backgroundColor: '#d32f2f',
+      //         color: 'white',
+      //         border: 'none',
+      //         borderRadius: '4px',
+      //         cursor: 'pointer'
+      //       }}
+      //       onClick={() => {
+      //         // Show confirmation alert
+      //         Swal.fire({
+      //           title: 'Are you sure?',
+      //           text: 'Do you want to cancel this query?',
+      //           icon: 'warning',
+      //           showCancelButton: true,
+      //           confirmButtonColor: '#d33',
+      //           cancelButtonColor: '#3085d6',
+      //           confirmButtonText: 'Yes, cancel it!'
+      //         }).then((result) => {
+      //           if (result.isConfirmed) {
+      //             // Call the updateQueryStatus function to cancel the query
+      //             updateQueryStatus(params.row, 'Cancelled')
+      //               .then(() => {
+      //                 Swal.fire(
+      //                   'Cancelled!',
+      //                   'The query has been cancelled.',
+      //                   'success'
+      //                 );
+      //                 // Refresh the data
+      //                 window.location.reload();
+      //               })
+      //               .catch((error) => {
+      //                 console.error('Error cancelling query:', error);
+      //                 Swal.fire(
+      //                   'Error!',
+      //                   'There was an error cancelling the query.',
+      //                   'error'
+      //                 );
+      //               });
+      //           }
+      //         });
+      //       }}
+      //     >
+      //       Cancel Query
+      //     </button>
+      //   )
+      // },
       trackQueryColumn: {
         field: 'trackQuery',
         headerName: 'Track Query',
@@ -168,6 +168,12 @@ const formatDate = (value) => {
   )
 }
 ,
+ pnrColumn: {
+        field: 'cnfCode',
+        headerName: 'cnfCode',
+        width: 130,
+        renderCell: (params) => displayWithFallback(params.value)
+      },
       sourceTypeColumn: {
         field: 'SourceType',
         headerName: 'Booking Type',
@@ -333,7 +339,7 @@ const formatDate = (value) => {
           onClick={() => handleOpenDialogBox(params.row)}
         >
           <RoomIcon style={{ fontSize: '1.2rem', color: '#1976d2' }} />
-          <span style={{ fontSize: '1rem' }}>Room</span>
+          <span style={{ fontSize: '1rem' }}>City & Room</span>
         </div>
       ),
     },
@@ -387,28 +393,33 @@ const formatDate = (value) => {
     console.log("usertypetable",usertype,);
    console.log("activeTab",activeTab);
    
+    console.log("rows",rows);
     
     
     const commonColumnsList = [
       common.indexColumn,
-      ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-      ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+      ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
 
-      ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
+      ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
+
+      ...(((activeTab === 3) ||(activeTab === 5)||(activeTab === 4) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
 
       ...((activeTab === 3) ? [common.cnfColumn] : []),
-      common.userCodeColumn,
-      common.sourceTypeColumn,
-      common.customername,
-      common.mobileColumn,
-      common.bookingStatusColumn,
-      common.budgetColumn,
-      common.adultsColumn,
+         ...((activeTab === 3) ? [common.pnrColumn] : []),
+       common.sourceTypeColumn,
+    common.remarksColumn,
+    common.bookingStatusColumn,
+    common.customername,
+    common.mobileColumn,
+    common.userCodeColumn,
+    common.createdOnColumn,
       common.childrenColumn,
-      common.infantsColumn,
-      common.childrenAgesColumn,
-      common.createdOnColumn,
-      common.remarksColumn
+    common.adultsColumn,
+  
+    common.infantsColumn
+    
+   
+     
     ];
     
    
@@ -418,136 +429,138 @@ const formatDate = (value) => {
         return [
        
           common.indexColumn,
-          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+           ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
            ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
-       ...((activeTab === 3) ? [common.cnfColumn] : []),
-          common.userCodeColumn,
-        
+
+       ...((activeTab === 3) ? [common.cnfColumn] : []),  
+          ...((activeTab === 3) ? [common.pnrColumn] : []),
           common.sourceTypeColumn,
-          common.customername,
-          common.mobileColumn,
-          flight.tripTypeColumn,
-          flight.fromToAddressColumn, // Add this line to include the new column
-          flight.fareTypeColumn,
-          common.bookingStatusColumn,
-          common.adultsColumn,
-          common.childrenColumn,
-          common.infantsColumn,
+        common.remarksColumn,
+        common.bookingStatusColumn,
+        common.customername,
+        common.mobileColumn,
+        common.userCodeColumn,
+        flight.tripTypeColumn,
+        flight.fromToAddressColumn, // Add this line to include the new column
+        flight.fareTypeColumn,
+        common.adultsColumn,
+        common.childrenColumn,
+        common.infantsColumn,
+        common.createdOnColumn,
     
-      
-          common.createdOnColumn,
-          common.remarksColumn
         ];
   
       case 'hotel':
         return [
           common.indexColumn,
-          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+            ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
            ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
           ...((activeTab === 3) ? [common.cnfColumn] : []),
-          common.userCodeColumn,
-          common.sourceTypeColumn,
-          common.customername,
-          common.mobileColumn,
-          travel.packageTypeColumn,
-          hotel.countriesColumn,
-          hotel.cityColumn,
-          common.bookingStatusColumn,
-          hotel.hotelNameColumn,
-          hotel.rooms,
-          hotel.hotelRatingColumn,
-          common.adultsColumn,
-          common.childrenColumn,
-          common.infantsColumn,
-          common.childrenAgesColumn,
-          common.budgetColumn,
-          hotel.checkInDateColumn,
-          hotel.checkOutDateColumn,
-          hotel.mealplanColumn,
-          common.createdOnColumn,
-          common.remarksColumn
+             ...((activeTab === 3) ? [common.pnrColumn] : []),
+           common.sourceTypeColumn,
+        common.remarksColumn,
+        common.bookingStatusColumn,
+        common.customername,
+        common.mobileColumn,
+        common.userCodeColumn,
+        hotel.rooms,
+        hotel.hotelRatingColumn,
+        common.adultsColumn,
+        common.childrenColumn,
+        common.infantsColumn,
+        common.childrenAgesColumn,
+        common.budgetColumn,
+        hotel.checkInDateColumn,
+        hotel.checkOutDateColumn,
+        hotel.mealplanColumn,
+        common.createdOnColumn
         ];
         case 'package':
           return [
             common.indexColumn,
-            ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+              ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
             ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
             ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
      ...((activeTab === 3) ? [common.cnfColumn] : []),
-            common.userCodeColumn,
-            common.sourceTypeColumn,
-            common.customername,
-            common.mobileColumn,
-            travel.packageTypeColumn,
-            hotel.countriesColumn,
-            hotel.cityColumn,
-            common.bookingStatusColumn,
-            hotel.hotelNameColumn,
-            hotel.rooms,
-            hotel.hotelRatingColumn,
-            common.adultsColumn,
-            common.childrenColumn,
-            common.infantsColumn,
-            common.childrenAgesColumn,
-            common.budgetColumn,
-            hotel.checkInDateColumn,
-            hotel.checkOutDateColumn,
-            hotel.mealplanColumn,
-            common.createdOnColumn,
-            common.remarksColumn
+        ...((activeTab === 3) ? [common.pnrColumn] : []),
+          common.sourceTypeColumn,
+
+        common.remarksColumn,
+        common.bookingStatusColumn,
+        common.customername,
+        common.mobileColumn,
+        common.userCodeColumn,
+         hotel.rooms,
+        travel.packageTypeColumn,
+        hotel.countriesColumn,
+        hotel.cityColumn,
+        hotel.hotelNameColumn,
+       
+        hotel.hotelRatingColumn,
+        common.adultsColumn,
+        common.childrenColumn,
+        common.infantsColumn,
+        common.childrenAgesColumn,
+        common.budgetColumn,
+        hotel.checkInDateColumn,
+        hotel.checkOutDateColumn,
+        hotel.mealplanColumn,
+        common.createdOnColumn,
           ];
   
       case 'travelpackage':
         return [
           common.indexColumn,
-          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+            ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
     ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
        ...((activeTab === 3) ? [common.cnfColumn] : []),
-          common.userCodeColumn,
-          common.sourceTypeColumn,
-          common.customername,
-          common.mobileColumn,
-          travel.packageTypeColumn,
-          travel.travelCountriesColumn,
-          hotel.cityColumn,
-          common.adultsColumn,
-          common.childrenColumn,
-          common.infantsColumn,
-          hotel.hotelRatingColumn,
-          common.childrenAgesColumn,
-          common.budgetColumn,
-          hotel.checkInDateColumn,
-          hotel.checkOutDateColumn,
-          hotel.mealplanColumn,
-          common.bookingStatusColumn,
-          common.createdOnColumn,
-          common.remarksColumn
+          ...((activeTab === 3) ? [common.pnrColumn] : []),
+        common.userCodeColumn,
+        common.sourceTypeColumn,
+        common.customername,
+        common.mobileColumn,
+        travel.packageTypeColumn,
+        travel.travelCountriesColumn,
+        hotel.cityColumn,
+        common.adultsColumn,
+        common.childrenColumn,
+        common.infantsColumn,
+        hotel.hotelRatingColumn,
+        common.childrenAgesColumn,
+        common.budgetColumn,
+        hotel.checkInDateColumn,
+        hotel.checkOutDateColumn,
+        hotel.mealplanColumn,
+        common.bookingStatusColumn,
+        common.createdOnColumn,
+        common.remarksColumn
         ];
   
       case 'visa':
         return [
           common.indexColumn,
-          ...(activeTab === 2 && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
+           ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
           ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
      ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
           ...((activeTab === 3) ? [common.cnfColumn] : []),
-          common.userCodeColumn,
+             ...((activeTab === 3) ? [common.pnrColumn] : []),
           common.sourceTypeColumn,
-          common.customername,
-          common.mobileColumn,
-          visa.visaCountriesColumn,
-          visa.visaTypeColumn,
-          common.bookingStatusColumn,
-          visa.travelDate,
-          common.adultsColumn,
-          common.childrenColumn,
-          common.infantsColumn,
-          common.childrenAgesColumn,
-          common.createdOnColumn,
-          common.remarksColumn
+        common.remarksColumn,
+        common.bookingStatusColumn,
+        common.customername,
+        common.mobileColumn,
+        common.userCodeColumn,
+        visa.visaCountriesColumn,
+        visa.visaTypeColumn,
+        visa.travelDate,
+        common.adultsColumn,
+        common.childrenColumn,
+        common.infantsColumn,
+        common.childrenAgesColumn,
+        common.createdOnColumn,
         ];
   
       default:

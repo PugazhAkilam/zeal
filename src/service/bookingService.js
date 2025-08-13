@@ -42,16 +42,23 @@ export const fetchMyBookings = async (params) => {
   }
 };
 
-export const updateQueryStatus = async (rowData, queryStatus) => {
+export const updateQueryStatus = async (rowData, queryStatu) => {
   let tableName = '';
+ // let newqueryStatus;
+  let queryStatus;
+  
   if (rowData.SourceType === 'Visa') {
     tableName = 'VisaProcess';
+    queryStatus = 'REJECTED';
   } else if (rowData.SourceType === 'Flight') {
     tableName = 'FlightBookings';
+     queryStatus = 'Cancelled';
   } else if (rowData.SourceType === 'Hotel') {
     tableName = 'HotelBookings';
+     queryStatus = 'Cancelled';
   } else if (rowData.SourceType === 'Package') {
     tableName = 'packagebooking';
+     queryStatus = 'Cancelled';
   }
     else if (rowData.SourceType === 'TravelPackage') {
     tableName = 'TravelPackageBookings';

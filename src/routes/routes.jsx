@@ -19,6 +19,7 @@ import Setting from '../components/admin/Settings/index';
 import ProtectedRoute from './protect.routes';
 import AdminManagement from '../components/admin/AdminManagement';
 import Hotel from '../components/bookings/Hotel';
+import FormTable2 from '../components/FormTable2';
 
 const AppRoutes = () => {
   return (
@@ -38,6 +39,7 @@ const AppRoutes = () => {
           <Route path="visa" element={<VisaPocess />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="table" element={<FormTable />} />
+            <Route path="table2" element={<FormTable2 />} />
           <Route path="users" element={<UserManagement />} />
           <Route path="myquery" element={<MyQuery />} />
           <Route path="myquery/:id" element={<MyQuery />} />

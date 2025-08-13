@@ -25,7 +25,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
 import { fallbackCountryOptions, visaTypeOptions } from '../../utils/visaConstants';
-
+import Swal from 'sweetalert2';
 function VisaPocess() {
 
   const [countries, setCountries] = useState([]);
@@ -109,6 +109,7 @@ const pageState = location.state || {};
       setBookingId(bookingData.BookingId || bookingData.visa_id);
        
       console.log("bookingData",bookingData);
+      console.log("bookingData",bookingData.TravelDate,bookingData.travel_date,bookingData.DepartureDate);
       console.log("edit",isEditing);
       console.log("action",location.state.action);
       
@@ -123,7 +124,8 @@ const pageState = location.state || {};
       
       // Handle travel date with dayjs
       if (bookingData.TravelDate || bookingData.travel_date||bookingData.DepartureDate) {
-        setTravelDate(dayjs(bookingData.TravelDate || bookingData.travel_date));
+        setTravelDate(dayjs(bookingData.DepartureDate
+ ||bookingData.TravelDate || bookingData.travel_date));
       }
       
       setAdults(bookingData.Adults || bookingData.adults || 1);
@@ -135,6 +137,7 @@ const pageState = location.state || {};
       setBookingStatus(bookingData.BookingStatus || bookingData.booking_status || 'Pending');
       setRemarks(bookingData.Remarks || bookingData.remarks || '');
       setCustomerName(bookingData.CustomerName || bookingData.customername || '');
+      setPNRCode(bookingData.cnfCode|| bookingData.cnf_code || '');
     }
   }, [location]);
    
@@ -143,6 +146,29 @@ const pageState = location.state || {};
   
   const handleSubmit = async (event) => {
     if (event) event.preventDefault();
+   
+  let isValid = true;
+
+  // Validate Mobile Number
+  if (!mobileNumber.trim()) {
+    alert("Please enter the Mobile Number");
+    isValid = false;
+  }
+
+  // Validate Customer Name
+  if (!customername.trim()) {
+    alert("Please enter the Customer Name");
+    isValid = false;
+  }
+
+  // Validate PNR Code (only when status is COMPLETED)
+  if (bookingStatus === "COMPLETED" && (!pnrCode || pnrCode.trim() === "")) {
+    alert("Please enter the CNF Code (PNR Code)");
+    isValid = false;
+  }
+
+  if (!isValid) return;
+
     const countrie = countries.join(", "); 
     
     const formData = {
@@ -162,14 +188,57 @@ const pageState = location.state || {};
 
     try {
       let response;
-      
-      if (isEditing && bookingId) {
+        if(action === "cancel") {
+      // Add SweetAlert confirmation
+      const result = await Swal.fire({
+        title: 'Are you sure?',
+        text: "Do you want to cancel this booking?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Yes, cancel it!',
+        cancelButtonText: 'No, keep it'
+      });
+
+      // If user confirms, proceed with cancellation
+      if (result.isConfirmed) {
+        response = await axios.put(`${apiUrl}/status/bookingcancel/${bookingId}`, {
+          bookingStatus: "BookingCancelled",
+          table: "VisaProcess",
+          remarks: formData.remarks,
+        },{
+          withCredentials: true
+        });
+        
+        toast.success("Booking cancelled successfully!");
+        const returnPath = sessionStorage.getItem('returnToLocation') || '/';
+        navigate(returnPath);
+      }
+      return; // Exit if cancellation was not confirmed
+    }
+  else if (action === "reissue") {
+    // Define form data with the two properties
+    const data = {
+      ...formData,           // existing formData properties
+      isreissues: 1,  
+        action:"reissue",        // add isreissues = 1
+      reissuesquery:bookingId// or provide your reissuesquery value here
+    };
+  
+    response = await axios.post(`${apiUrl}/visa/bookings`, data, {
+      withCredentials: true,
+    });
+  }
+  
+
+     else  if ((isEditing && bookingId) || action === 'reissue' || action === 'cancel') {
         // Update existing booking
         response = await axios.put(`${apiUrl}/visa/bookings/${bookingId}`, formData, {
           withCredentials: true
         });
         toast.success('Visa booking updated successfully!');
-        
+          //navigate(-1);
         // Navigate back to previous page
         const returnPath = sessionStorage.getItem('returnToLocation') || '/';
         navigate(returnPath);
@@ -214,7 +283,7 @@ const pageState = location.state || {};
     // Check if we came from another page (like MyQuery)
     const returnPath = sessionStorage.getItem('returnToLocation');
     
-    if (isEditing) {
+    if (isEditing || action === 'cancel' || action === 'reissue') {
       // If we have a return path, navigate back to it
       navigate(returnPath);
     }else{
@@ -305,7 +374,7 @@ const pageState = location.state || {};
                 <InputLabel id="countries-label">Select Countries (Hold Ctrl or Cmd for multiple)</InputLabel>
                 <Select
                   labelId="countries-label"
-                   disabled={action === 'cancel' || action === 'reissue'}// Disable when editing
+                   disabled={action === 'cancel' }// Disable when editing
                   multiple
                   value={countries}
                   onChange={handleCountryChange}
@@ -341,7 +410,7 @@ const pageState = location.state || {};
               <FormControl fullWidth>
                 <InputLabel id="visa-type-label">Type of Visa</InputLabel>
                 <Select
-                   disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
+                   disabled={action === 'cancel' } // Disable when editing
                   labelId="visa-type-label"
                   value={visaType}
                   onChange={(e) => setVisaType(e.target.value)}
@@ -360,7 +429,7 @@ const pageState = location.state || {};
             <Grid item xs={12} md={6}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DatePicker
-              disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
+              disabled={action === 'cancel' } // Disable when editing
                   label="Travel Date"
                   value={travelDate}
                   onChange={(newValue) => setTravelDate(newValue)}
@@ -381,7 +450,7 @@ const pageState = location.state || {};
                     label="Adults"
                     type="number"
                     fullWidth
-                  disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
+                  disabled={action === 'cancel' } // Disable when editing
                     value={adults}
                     onChange={(e) => setAdults(Math.max(1, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 1 } }}
@@ -392,7 +461,7 @@ const pageState = location.state || {};
                     label="Children"
                     type="number"
                     fullWidth
-                 disabled={action === 'cancel' || action === 'reissue'}// Disable when editing
+                 disabled={action === 'cancel' }// Disable when editing
                     value={children}
                     onChange={(e) => setChildren(Math.max(0, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 0 } }}
@@ -403,7 +472,7 @@ const pageState = location.state || {};
                     label="Infants"
                     type="number"
                     fullWidth
-                    disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
+                    disabled={action === 'cancel'} // Disable when editing
                     value={infants}
                     onChange={(e) => setInfants(Math.max(0, parseInt(e.target.value) || 0))}
                     InputProps={{ inputProps: { min: 0 } }}
@@ -427,12 +496,12 @@ const pageState = location.state || {};
 
             {/* Visa Status */}
             { isEditing && (
-    <Grid item xs={12}>
+    <Grid item xs={12}>  {action !== 'cancel' && action !== 'reissue' && (
     <FormControl fullWidth>
       <InputLabel id="visa-status-label">Visa Status</InputLabel>
       <Select 
 
-      disabled={action === 'cancel' || action === 'reissue'} // Disable when editing
+      disabled={action === 'cancel' } // Disable when editing
 value={bookingStatus}
 onChange={(e) => setBookingStatus(e.target.value)}
 label="Booking Status"
@@ -452,7 +521,7 @@ statusOptions.map((status) => (
 ]
 )}
 </Select>
-    </FormControl>
+    </FormControl> )}
   </Grid>
             )
 
@@ -469,9 +538,10 @@ statusOptions.map((status) => (
                             value={pnrCode || ""}
                             onChange={(e) => setPNRCode(e.target.value)}
                             required
-                            disabled={action === 'cancel' || action === 'reissue'}
+                            disabled={action === 'cancel' }
                           />
                         </Grid>
+                            {/* {(action === "reissue" || action === "cancel") && (
   <Grid item xs={12} md={6} mt={2}>
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DatePicker
@@ -483,7 +553,7 @@ statusOptions.map((status) => (
                   slotProps={{ textField: { fullWidth: true } }}
                 />
               </LocalizationProvider>
-            </Grid>
+            </Grid>)} */}
                        </>
                     
                         
@@ -529,7 +599,7 @@ statusOptions.map((status) => (
    >
      {
        action === 'reissue'
-         ? 'Re-Create Booking'
+         ? 'Recreating Booking Query'
          : action === 'cancel' && bookingStatus?.toLowerCase() === 'approved'
            ? 'Cancel Completed Booking'
            : isEditing

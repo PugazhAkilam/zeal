@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, Grid, TextField, Container, Paper, FormControl, InputLabel, Select, MenuItem, Autocomplete } from '@mui/material';
+import IconButton from '@mui/material/IconButton';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -11,7 +13,7 @@ const apiUrl=import.meta.env.VITE_API_URL;
 import { getAllRegions, getAllStatuses ,getStatusesByBookingType} from '../../service/status';
 // Add this import at the top
 import dayjs from 'dayjs';
-
+import Swal from 'sweetalert2';
 // Add these imports at the top
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -99,6 +101,7 @@ setFareType(fetchedBooking.fareType ?
             setBookingStatus(fetchedBooking.BookingStatus || 'Pending');
             setRemarks(fetchedBooking.remarks || '');
             setBookingStatus(fetchedBooking.bookingStatus);
+            setPNRCode(fetchedBooking.cnfCode || '');
             // Handle city pairs if available
             if (fetchedBooking.CityNames) {
               try {
@@ -141,13 +144,19 @@ setFareType(fetchedBooking.fareType ?
       departureDate: null 
     }]);
   };
-  
+  const handleDeleteCityPair = (idx) => {
+  // Do not allow deleting last remaining pair!
+  if (cityPairs.length === 1) return;
+  setCityPairs(cityPairs.filter((_, i) => i !== idx));
+};
+
   console.log("render");
   
   // Reset form function
   const resetForm = () => {
     setTripType('Single');
     setFareType(['Normal']);
+
     setDepartureDate(null);
     setReturnDate(null);
     setAdults(1);
@@ -236,6 +245,30 @@ setFareType(fetchedBooking.fareType ?
   };
       
   const handleSubmit = async () => {
+
+    
+  let isValid = true;
+
+  // Validate Mobile Number
+  if (!mobileNumber.trim()) {
+    alert("Please enter the Mobile Number");
+    isValid = false;
+  }
+
+  // Validate Customer Name
+  if (!customername.trim()) {
+    alert("Please enter the Customer Name");
+    isValid = false;
+  }
+
+  // Validate PNR Code (only when status is COMPLETED)
+  if (bookingStatus === "COMPLETED" && (!pnrCode || pnrCode.trim() === "")) {
+    alert("Please enter the CNF Code (PNR Code)");
+    isValid = false;
+  }
+
+  if (!isValid) return;
+
     try {
       const formData = {
         tripType,
@@ -259,17 +292,64 @@ setFareType(fetchedBooking.fareType ?
 
       let response;
       console.log("formdata",formData);
+   if (action === "cancel") {
+  // Show confirmation dialog
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: "Do you want to cancel this flight booking?",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: 'Yes, cancel it!',
+    cancelButtonText: 'No, keep it'
+  });
+
+  // Only proceed if user confirmed
+  if (result.isConfirmed) {
+    try {
+      await axios.put(`${apiUrl}/status/bookingcancel/${bookingData.BookingId||bookingData.id}`, {
+        bookingStatus: "BookingCancelled",
+        table: "FlightBookings",
+        remarks: formData.remarks,
+      },{
+        withCredentials: true
+      });
       
-      if (isEditing && bookingData) {
+      toast.success("Booking cancelled successfully!");
+      const returnPath = sessionStorage.getItem('returnToLocation') || '/';
+      navigate(returnPath);
+    } catch (error) {
+      console.error('Error canceling booking:', error);
+      toast.error('Failed to cancel booking');
+    }
+  }
+  return; // Exit if cancellation was not confirmed
+}
+else if (action === "reissue") {
+  // Define form data with the two properties
+  const data = {
+    ...formData,           // existing formData properties
+    isreissues: 1,
+    action:"reissue",      // add isreissues = 1
+    reissuesquery:bookingData.BookingId  || bookingData.id// or provide your reissuesquery value here
+  };
+
+  response = await axios.post(`${apiUrl}/flight/bookings`, data, {
+    withCredentials: true,
+  });
+}
+
+      else if (isEditing && bookingData) {
         // Update existing booking
         response = await axios.put(`${apiUrl}/flight/bookings/${bookingData.BookingId||bookingData.id}`, formData, {
           withCredentials: true
         });
-      } else if(action === "reissue") {
-       response = await axios.post(`${apiUrl}/flight/bookings`, formData, {
-          withCredentials: true
-        });
-      }
+      // } else if(action === "reissue") {
+      //  response = await axios.post(`${apiUrl}/flight/bookings`, formData, {
+      //     withCredentials: true
+      //   });
+       }
       
       else {
         // Create new booking
@@ -284,6 +364,7 @@ setFareType(fetchedBooking.fareType ?
         setFromCityOptions([]);
         setToCityOptions([]);
         getAllRegionsfetch();
+
         // Show success message
         toast.success(isEditing ? 'Booking updated successfully!' : 'Booking created successfully!');
         
@@ -397,7 +478,7 @@ setFareType(fetchedBooking.fareType ?
             <TextField
               fullWidth
               label="Name"
-               disabled={isEditing || action === "reissue" || action === "cancel"}
+              disabled={isEditing || action === "reissue" || action === "cancel"}
               placeholder="Enter Customer name"
               margin="normal"
               value={customername}
@@ -410,7 +491,7 @@ setFareType(fetchedBooking.fareType ?
         <Grid container spacing={4}>
           <Grid item xs={6} sm={6}>
             <FormControl fullWidth margin="normal"
-             disabled={ action === "reissue" || action === "cancel"}
+             disabled={  isEditing || action === "reissue" || action === "cancel"}
             >
               <InputLabel>Trip Type</InputLabel>
               <Select
@@ -429,7 +510,7 @@ setFareType(fetchedBooking.fareType ?
               freeSolo
               fullWidth
               multiple
-               disabled={ action === "reissue" || action === "cancel"} // disable autocomplete
+               disabled={  action === "cancel"} // disable autocomplete
               options={["Normal", "Refundable", "Non-Refundable"]}
               value={fareType}
               onChange={(event, newValue) => setFareType(newValue)}
@@ -445,7 +526,7 @@ setFareType(fetchedBooking.fareType ?
           </Grid>
         </Grid>
         <Grid item xs={12} sm={6}>
-            <FormControl fullWidth margin="normal"     disabled={ action === "reissue" || action === "cancel"} >
+            <FormControl fullWidth margin="normal"     disabled={  action === "cancel"} >
               <InputLabel >Booking Type</InputLabel>
               <Select
                 value={bookingType}
@@ -472,7 +553,7 @@ setFareType(fetchedBooking.fareType ?
                 freeSolo
                 options={fromCityOptions}
                 inputValue={pair.from}
-                    disabled={ action === "reissue" || action === "cancel"} 
+                    disabled={ action === "cancel"} 
                 onInputChange={(event, newValue, reason) => {
                   if (reason !== 'reset') {
                     handleCityChange(index, 'from', newValue);
@@ -495,7 +576,7 @@ setFareType(fetchedBooking.fareType ?
             <Grid item xs={tripType==='Multicity'?4:6}>
               <Autocomplete
                 freeSolo
-                    disabled={ action === "reissue" || action === "cancel"} 
+                    disabled={  action === "cancel"} 
                 options={toCityOptions}
                 inputValue={pair.to}
                 onInputChange={(event, newValue, reason) => {
@@ -517,14 +598,14 @@ setFareType(fetchedBooking.fareType ?
                 )}
               />
             </Grid>
-            <Grid item xs={4}>
+            <Grid item xs={3}>
               {tripType==='Multicity' && 
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DatePicker
                   label={`Departure Date ${index + 1}`}
                   value={pair.departureDate}
                   onChange={(newValue) => handleCityDateChange(index, newValue)}
-                  disabled={action === "reissue" || action === "cancel"} // disable the DatePicker
+                  disabled={ action === "cancel"} // disable the DatePicker
                   format="DD-MM-YYYY" // <-- this sets the format
                   slotProps={{
                     textField: {
@@ -537,6 +618,20 @@ setFareType(fetchedBooking.fareType ?
               }
             
             </Grid>
+            {tripType === 'Multicity' && cityPairs.length > 1 && (
+      <Grid item xs={1}>
+        <IconButton
+          aria-label="delete"
+          color="error"
+          onClick={() => handleDeleteCityPair(index)}
+          disabled={action === 'cancel'}
+         sx={{ mt: 3 }}
+         
+        >
+          <DeleteIcon />
+        </IconButton>
+      </Grid>
+    )}
           </Grid>
         ))}
 
@@ -562,7 +657,7 @@ setFareType(fetchedBooking.fareType ?
                   value={departureDate}
                   format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
-                    disabled={ action === "reissue" || action === "cancel"}
+                    disabled={ action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -576,7 +671,7 @@ setFareType(fetchedBooking.fareType ?
                   value={departureDate}
                      format="DD-MM-YYYY"
                   onChange={(newValue) => setDepartureDate(newValue)}
-                    disabled={ action === "reissue" || action === "cancel"}
+                    disabled={  action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -586,7 +681,7 @@ setFareType(fetchedBooking.fareType ?
                   value={returnDate}
                      format="DD-MM-YYYY"
                   onChange={(newValue) => setReturnDate(newValue)}
-                    disabled={ action === "reissue" || action === "cancel"}
+                    disabled={  action === "cancel"}
                   {...datePickerProps}
                 />
               </Grid>
@@ -612,7 +707,7 @@ setFareType(fetchedBooking.fareType ?
                 }}
                 type="text"
                 fullWidth
-                  disabled={ action === "reissue" || action === "cancel"}
+                  disabled={  action === "cancel"}
               />
             </Grid>
           ))}
@@ -662,9 +757,11 @@ setFareType(fetchedBooking.fareType ?
                 value={pnrCode || ""}
                 onChange={(e) => setPNRCode(e.target.value)}
                 required
-                  disabled={action === 'cancel' || action === 'reissue'}
+                  disabled={action === 'cancel' }
               />
             </Grid>
+            {/* {(action === "reissue" || action === "cancel") && (
+  <>
             <Grid item xs={12}>
   <Typography variant="subtitle1" sx={{ mt: 2 }}>
            Update New Travel Date based on Triptype {tripType}
@@ -770,7 +867,8 @@ setFareType(fetchedBooking.fareType ?
               </Grid>
             </Grid>
           )}
-        </LocalizationProvider> </>
+        </LocalizationProvider></> )} */}
+        </>
         
             
           )}
@@ -817,7 +915,7 @@ setFareType(fetchedBooking.fareType ?
 >
   {
     action === 'reissue'
-      ? 'Re-Create Booking'
+      ? 'Recreating Booking Query'
       : action === 'cancel' && bookingStatus?.toLowerCase() === 'completed'
         ? 'Cancel Completed Booking'
         : isEditing

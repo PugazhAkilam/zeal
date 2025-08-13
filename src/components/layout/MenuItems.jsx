@@ -28,7 +28,7 @@ export const getMenuItems = (user,loading) => {
           path: '/superadmin/flight',
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/superadmin/flight' },
-            { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
+            // { text: 'Hotel', icon: <HotelIcon />, path: '/superadmin/hotel' },
             { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
             // { text: 'Travel', icon: <LuggageIcon />, path: '/superadmin/travel' },
             { text: 'Visa', icon: <VisaIcon />, path: '/superadmin/visa' },
@@ -36,7 +36,8 @@ export const getMenuItems = (user,loading) => {
         },
         
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
+         { text: 'Booked Query', icon: <TableChartIcon />, path: '/admin/table2' },
+        // { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
         { text: 'User Management', icon: <ManageAccountsIcon />, path: '/superadmin/users' },
       ];
     } else if (user?.userType === 2) {
@@ -49,7 +50,7 @@ export const getMenuItems = (user,loading) => {
           path: '/superadmin/flight',
           subMenu: [
             { text: 'Flight', icon: <FlightIcon />, path: '/admin/flight' },
-            { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
+            // { text: 'Hotel', icon: <HotelIcon />, path: '/admin/hotel' },
             { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
         // { text: 'Travel', icon: <LuggageIcon />, path: '/admin/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/admin/visa' },
@@ -57,7 +58,8 @@ export const getMenuItems = (user,loading) => {
         },
        
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
+          { text: 'Booked Query', icon: <TableChartIcon />, path: '/admin/table2' },
+        // { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
         { text: 'Customer Query', icon: <ManageAccountsIcon />, path: '/admin/users' },
       
         { text: 'Anchor Reports', icon: <SummarizeIcon />, path: '/admin/reports' },
@@ -69,13 +71,14 @@ export const getMenuItems = (user,loading) => {
       return [
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/anchor' },
         { text: 'Flight', icon: <FlightIcon />, path: '/anchor/flight' },
-        { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
+        // { text: 'Hotel', icon: <HotelIcon />, path: '/anchor/hotel' },
         { text: 'Hotel2', icon: <HotelIcon />, path: '/superadmin/hotel2' },
         // { text: 'Travel', icon: <LuggageIcon />, path: '/anchor/travel' },
         { text: 'Visa', icon: <VisaIcon />, path: '/anchor/visa' },
         // { text: 'Settings', icon: <SettingsIcon />, path: '/admin/setting' },
         { text: 'AlL Pending Query', icon: <TableChartIcon />, path: '/admin/table' },
-        { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
+          { text: 'Booked Query', icon: <TableChartIcon />, path: '/admin/table2' },
+        // { text: 'My Progress Query', icon: <AssignmentIcon />, path: '/superadmin/myquery' },
       ];
     }
     return []; // Return empty array if no user type matches

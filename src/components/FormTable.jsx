@@ -74,7 +74,7 @@ const navigate = useNavigate();
       }
     } else if ((rowData.SourceType === "Hotel"||(rowData.SourceType === "Package"))) {
       if(user.userType===2){
-        navigate('/admin/hotel', { 
+        navigate('/superadmin/hotel2', { 
           state: { 
             bookingData:rowData,
             isEditing: true,
@@ -83,7 +83,7 @@ const navigate = useNavigate();
           } 
         });
       }else if(user.userType===3){
-        navigate('/anchor/hotel', { 
+        navigate('/superadmin/hotel2', { 
           state: { 
             bookingData:rowData,
             isEditing: true,
@@ -175,7 +175,7 @@ const navigate = useNavigate();
         setDialogType('Package');
         console.log("sdfdsf",rowData.SourceType);
         
-        const response = await fetchPackageBookingRooms(rowData.BookingId,rowData.SourceType);
+       const response = await fetchHotelBookingRooms(rowData.BookingId,rowData.SourceType);
         if (Array.isArray(response.data)) {
           setHotelRooms(response.data);
         } else {
@@ -196,6 +196,7 @@ const navigate = useNavigate();
     }
   };
   
+  console.log("hotelRooms",hotelRooms);
   
 
   const fetchBookingsData = async () => {
@@ -203,7 +204,7 @@ const navigate = useNavigate();
       setLoading(true);
       
       // Choose which API to call based on active tab
-      const fetchFunction = (activeTab === 0 || activeTab === 2 || activeTab===3) ? fetchBookings : fetchMyBookings;
+      const fetchFunction = (activeTab === 0 || activeTab === 2 || activeTab===3 || activeTab===4 || activeTab===5 || activeTab===6) ? fetchBookings : fetchMyBookings;
 
       
       const data = await fetchFunction({
@@ -266,10 +267,18 @@ const navigate = useNavigate();
       {/* Add Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
         <Tabs value={activeTab} onChange={handleTabChange}>
-          <Tab label="Pending Bookings" />
-          <Tab label="My Pending Bookings" />
-          <Tab label="All InProgress Bookings" />
-            <Tab label="Complted Bookings" />
+          <Tab label="Pending Bookings" value={0} />
+          <Tab label="My Pending Bookings" value={1} />
+          <Tab label="All InProgress Bookings" value={2} />
+          <Tab label="Quote Given" value={6} />
+          {/* <Tab label="Complted Bookings" value={3} />
+              <Tab label="Re-Issued Bookings" value={7} />
+          <Tab label="Cancelled Bookings" value={4} /> */}
+           
+                   
+          {/* <Tab label="Cancelled Query" value={5} /> */}
+        
+        
           {/* {user && (user.userType == 1 || user.userType == 2) &&
   <Tab label="All Bookings" />
 } */}
@@ -293,7 +302,7 @@ const navigate = useNavigate();
           seCnfCode={seCnfCode}
         />
 
-<Box sx={{ height: 700, width: '100%' }}>
+<Box sx={{ height: 500, width: '100%' }}>
         <DataGrid
             rows={rows}
             columns={getColumnsForSourceType(bookingType, rows, handleAddToQuery,handleOpenDialogBox, hasInProcessQuery,user.userType,activeTab,handleTrackQuery)}
@@ -387,30 +396,62 @@ const navigate = useNavigate();
     {dialogType === 'Hotel' && (
       <>
         {hotelRooms.length > 0 ? (
-          <ul>
-            {hotelRooms.map((room, index) => (
-              <li key={room.RoomId || index}>
-                Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
-              </li>
+          <div>
+            {hotelRooms.map((city, cityIndex) => (
+              <div key={city.city_id || cityIndex} style={{ marginBottom: '20px' }}>
+                <h4>
+                  {city.city}, {city.country} ({city.booking_type})
+                </h4>
+                <p>
+                  <strong>Travel Dates:</strong> {new Date(city.TravelFrom).toLocaleDateString()} - {new Date(city.TravelTo).toLocaleDateString()}
+                </p>
+                {city.rooms && city.rooms.length > 0 ? (
+                  <ul style={{ marginLeft: '20px' }}>
+                    {city.rooms.map((room, roomIndex) => (
+                      <li key={room.Id || roomIndex}>
+                        Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ marginLeft: '20px', fontStyle: 'italic' }}>No rooms found for this city</p>
+                )}
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
-          <p>No Hotel Rooms Found</p>
+          <p>No Hotel cities and Rooms Found</p>
         )}
       </>
     )}
       {dialogType === 'Package' && (
       <>
         {hotelRooms.length > 0 ? (
-          <ul>
-            {hotelRooms.map((room, index) => (
-              <li key={room.RoomId || index}>
-                Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
-              </li>
+          <div>
+            {hotelRooms.map((city, cityIndex) => (
+              <div key={city.city_id || cityIndex} style={{ marginBottom: '20px' }}>
+                <h4>
+                  {city.city}, {city.country} ({city.booking_type})
+                </h4>
+                <p>
+                  <strong>Travel Dates:</strong> {new Date(city.TravelFrom).toLocaleDateString()} - {new Date(city.TravelTo).toLocaleDateString()}
+                </p>
+                {city.rooms && city.rooms.length > 0 ? (
+                  <ul style={{ marginLeft: '20px' }}>
+                    {city.rooms.map((room, roomIndex) => (
+                      <li key={room.Id || roomIndex}>
+                        Room {room.RoomNumber}: {room.Adults} Adults, {room.CWB} CWB, {room.CNB} CNB, {room.Infants} Infants
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ marginLeft: '20px', fontStyle: 'italic' }}>No rooms found for this city</p>
+                )}
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
-          <p>No Package Rooms Found</p>
+          <p>No Hotel cities and Rooms Found</p>
         )}
       </>
     )}
