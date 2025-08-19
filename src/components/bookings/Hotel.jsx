@@ -24,6 +24,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { getLocationsByBookingType, getStatusesByBookingType } from '../../service/status';
 import Swal from 'sweetalert2';
+import HotelOldQueryModal from './Modal/HotelOldQueryModal';
 const apiUrl = import.meta.env.VITE_API_URL;
 
 const Hotel = () => {
@@ -50,7 +51,10 @@ const Hotel = () => {
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [pnrCode, setPNRCode] = useState('');
   const [isApiTriggered, setIsApiTriggered] = useState(false);
+  const [reissues,setReissues] = useState('');
 
+  console.log(reissues,"reissues");
+  
   // Cities state with per-city booking type and country
   const [cities, setCities] = useState([{
     city: '',
@@ -149,7 +153,7 @@ const Hotel = () => {
           setRemarks(data.Remarks || '');
           setBookingStatus(data.BookingStatus || 'Pending');
           setPNRCode(data.cnfCode || '');
-          
+          setReissues(data.reissues || '');
           // Populate cities data
           if (data.cities && data.cities.length > 0) {
             const formattedCities = data.cities.map(city => ({
@@ -455,14 +459,38 @@ else {
   const handleCancel = () => {
     navigate(-1); // Go back to previous page
   };
-
+ const [open, setOpen] = useState(false);
+   const [oldQuery, setOldQuery] = useState(null);
+  useEffect(() => {
+    if (reissues) {
+      axios
+        .get(`${apiUrl}/hotel-booking2/${reissues}`,{
+          withCredentials: true
+        })
+        .then((res) => setOldQuery(res.data))
+        .catch((err) => console.error("Error fetching old query:", err));
+    }
+  }, [reissues, apiUrl]);
   return (
     <Container sx={{ p: 3, mx: 'auto' }}>
       <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h6" gutterBottom>
+        <Box sx={{display: 'flex', gap:2}}>
+ <Typography variant="h6" gutterBottom>
           Hotel Booking Form
         </Typography>
-
+        {reissues && (
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={() => setOpen(true)}
+          style={{ marginBottom: "1rem" }}
+        >
+          View Old Query
+        </Button>
+      )}
+        </Box>
+       
+   <HotelOldQueryModal open={open} onClose={() => setOpen(false)} data={oldQuery} />
         {/* Customer Information */}
         <Grid container spacing={2}>
           <Grid item xs={6}>

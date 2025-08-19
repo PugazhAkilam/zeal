@@ -26,6 +26,7 @@ import dayjs from 'dayjs';
 const apiUrl=import.meta.env.VITE_API_URL;
 import { fallbackCountryOptions, visaTypeOptions } from '../../utils/visaConstants';
 import Swal from 'sweetalert2';
+import VisaQueryModal from './Modal/VisaProcessModal';
 function VisaPocess() {
 
   const [countries, setCountries] = useState([]);
@@ -41,7 +42,7 @@ function VisaPocess() {
   const [customername,setCustomerName] = useState('');
   const [bookingStatus, setBookingStatus] = useState('Pending');
   const [countryOptions,setCoutryOptions]=useState([]);
-
+  const [reissues,setReissues] = useState('');
 
 
   const [statusOptions, setStatusOptions] = useState([]);
@@ -54,6 +55,8 @@ const pageState = location.state || {};
 //const bookingData = pageState.bookingData || null;
 //const isEditing = pageState.isEditing || false;
 //const action = pageState.action || "pick";
+console.log(reissues,"reissues");
+
   useEffect(() => {
     const fetchCountries = async () => {
       try{
@@ -138,6 +141,7 @@ const pageState = location.state || {};
       setRemarks(bookingData.Remarks || bookingData.remarks || '');
       setCustomerName(bookingData.CustomerName || bookingData.customername || '');
       setPNRCode(bookingData.cnfCode|| bookingData.cnf_code || '');
+      setReissues(bookingData.reissues || '');
     }
   }, [location]);
    
@@ -326,12 +330,32 @@ const pageState = location.state || {};
       // This allows manual entry if lookup fails
     }
   };
+   const [open, setOpen] = useState(false);
   return (
     <Container sx={{ p: 3,  mx: 'auto'}}>
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom sx={{ mb: 4 }}>
-          Visa Processing Form
-        </Typography>
+ <Paper elevation={3} sx={{ pl: 4, pr: 4 ,pb:4,pt:1}}>
+        <Box sx={{display: 'flex', gap:2}}>
+         <Typography variant="h6" gutterBottom>
+                 Visa Booking Form
+               </Typography>
+                {reissues && (
+                       <Button
+                         variant="contained"
+                         color="secondary"
+                         onClick={() => setOpen(true)}
+                         style={{ marginBottom: "1rem" }}
+                       >
+                         View Old Query
+                       </Button>
+                     )}
+              </Box>
+              <VisaQueryModal
+               open={open}
+               onClose={() => setOpen(false)}
+              reissues={reissues}
+              apiUrl={apiUrl}
+
+              />
         <Grid container spacing={2}sx={{ mb: 4 }}>
             {/* Mobile Number */}
             <Grid item xs={6}>

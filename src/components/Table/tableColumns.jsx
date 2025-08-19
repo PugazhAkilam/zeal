@@ -1,17 +1,32 @@
 import RoomIcon from '@mui/icons-material/Room';
+import { Chip } from "@mui/material";
 import Swal from 'sweetalert2';
 import { updateQueryStatus } from '../../service/bookingService';
 // Common utility function for date formatting
-const formatDate = (value) => {
-    if (!value) return '';
-    try {
-      const date = new Date(value);
-      return date.toLocaleDateString();
-    } catch {
-      return value;
-    }
-  };
-  
+// const formatDate = (value) => {
+//     if (!value) return '';
+//     try {
+//       const date = new Date(value);
+//       return date.toLocaleDateString();
+//     } catch {
+//       return value;
+//     }
+//   };
+  const formatDate = (value) => {
+  if (!value) return '';
+  try {
+    const date = new Date(value);
+
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0'); // months are 0-based
+    const year = date.getFullYear();
+
+    return `${day}-${month}-${year}`;
+  } catch {
+    return value;
+  }
+};
+
   // Common utility for null handling
   const displayWithFallback = (value, fallback = 'NUll') => {
    // console.log("value",value,typeof(value));
@@ -107,27 +122,40 @@ const formatDate = (value) => {
         )
       },
       addToQueryColumn: {
-        field: 'addToQuery',
-        headerName: 'Add to Pick',
-        width: 150,
-        sortable: false,
-        filterable: false,
-        renderCell: (params) => (
-          <button
-            style={{
-              padding: '6px 12px',
-              backgroundColor: '#1976d2',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer'
-            }}
-            onClick={() => handleAddToQuery(params.row,"pick")}
-          >
-            Add to Pick
-          </button>
-        )
-      },
+  field: "addToQuery",
+  headerName: "Add to Pick",
+  width: 200,
+  sortable: false,
+  filterable: false,
+  renderCell: (params) => {
+    const value = params.row.QueryType || "NewQuery";
+
+    let color = "warning";
+    if (value === "Reissue") color = "primary";
+    else if (value === "Pending") color = "warning";
+    else if (value === "Completed") color = "success";
+
+    return (
+      <div style={{ display: "flex", gap: "8px",marginTop: '14px', alignItems: "center" }}>
+        <button
+          style={{
+            padding: "6px 12px",
+            backgroundColor: "#1976d2",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: "pointer"
+          }}
+          onClick={() => handleAddToQuery(params.row, "Pick")}
+        >
+          Add to Pick
+        </button>
+        <Chip label={value} color={color} size="small" />
+      </div>
+    );
+  }
+}
+,
       cnfColumn: {
   field: 'action',
   headerName: 'Action',

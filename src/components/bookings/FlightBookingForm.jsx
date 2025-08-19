@@ -13,11 +13,23 @@ const apiUrl=import.meta.env.VITE_API_URL;
 import { getAllRegions, getAllStatuses ,getStatusesByBookingType} from '../../service/status';
 // Add this import at the top
 import dayjs from 'dayjs';
+//import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 import Swal from 'sweetalert2';
 // Add these imports at the top
 import { useLocation, useNavigate } from 'react-router-dom';
+import FlightOldQueryModal from './Modal/FlightOldQueryModal';
+dayjs.extend(utc);
 
 const FlightBookingForm = () => {
+
+  const handleSingleDateChange = (newDate) => {
+  if (!newDate) return;
+
+  // store only date string
+  setDepartureDate(newDate.format("YYYY-MM-DD"));
+};
+
   // Add these at the top of the component
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,6 +44,8 @@ const FlightBookingForm = () => {
     if (!dateString) return null;
     return dayjs(dateString);
   };
+
+
   
   // Modify your state initializations to use the passed data if available
   const [tripType, setTripType] = useState(bookingData?.tripType || 'Single');
@@ -54,12 +68,13 @@ const FlightBookingForm = () => {
   // Add this with your other useState declarations (around line 40-45)
   const [remarks, setRemarks] = useState(bookingData?.remarks || '');
   const [statusOptions, setStatusOptions] = useState([]);
-  
+   const [reissues,setReissues] = useState('');
   // Updated cityPairs state to include departureDate
   const [cityPairs, setCityPairs] = useState([{ from: '', to: '', departureDate: null }]);
   
   console.log("bookingstatus",bookingStatus);
-  
+   console.log("reissues",reissues);
+   
   // Add this useEffect after your other useEffect hooks
   useEffect(() => {
     const fetchBookingById = async () => {
@@ -102,6 +117,7 @@ setFareType(fetchedBooking.fareType ?
             setRemarks(fetchedBooking.remarks || '');
             setBookingStatus(fetchedBooking.bookingStatus);
             setPNRCode(fetchedBooking.cnfCode || '');
+            setReissues(fetchedBooking.reissues || '');
             // Handle city pairs if available
             if (fetchedBooking.CityNames) {
               try {
@@ -237,13 +253,25 @@ setFareType(fetchedBooking.fareType ?
     }
   };
 
-  // New function to handle date changes for city pairs
-  const handleCityDateChange = (index, newDate) => {
-    const newCityPairs = [...cityPairs];
-    newCityPairs[index].departureDate = newDate;
-    setCityPairs(newCityPairs);
-  };
-      
+  // // New function to handle date changes for city pairs
+  // const handleCityDateChange = (index, newDate) => {
+  //   const newCityPairs = [...cityPairs];
+  //   newCityPairs[index].departureDate = newDate;
+  //   setCityPairs(newCityPairs);
+  // };
+//       const handleCityDateChange = (index, newDate) => {
+//   if (!newDate) return;
+//   const newCityPairs = [...cityPairs];
+//   newCityPairs[index].departureDate = newDate.format("DD-MM-YYYY"); 
+//   setCityPairs(newCityPairs);
+// };
+const handleCityDateChange = (index, newDate) => {
+  if (!newDate) return;
+  const newCityPairs = [...cityPairs];
+  // Force UTC midnight
+  newCityPairs[index].departureDate = dayjs(newDate).utc(true).startOf("day");
+  setCityPairs(newCityPairs);
+};
   const handleSubmit = async () => {
 
     
@@ -446,16 +474,56 @@ else if (action === "reissue") {
       },
     },
   };
+const handleRoundtripDepartureChange = (newDate) => {
+  if (!newDate) return;
+  setDepartureDate(newDate.format("YYYY-MM-DD")); // store only date
+};
+
+const handleRoundtripReturnChange = (newDate) => {
+  if (!newDate) return;
+  setReturnDate(newDate.format("YYYY-MM-DD")); // store only date
+};
+
+ const [open, setOpen] = useState(false);
+   const [oldQuery, setOldQuery] = useState(null);
+  // useEffect(() => {
+  //   if (reissues) {
+  //     axios
+  //       .get(`${apiUrl}/hotel-booking2/${reissues}`,{
+  //         withCredentials: true
+  //       })
+  //       .then((res) => setOldQuery(res.data))
+  //       .catch((err) => console.error("Error fetching old query:", err));
+  //   }
+  // }, [reissues, apiUrl]);
 
   return (
-    <Container sx={{ p: 3, mx: 'auto' }}>
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h6" gutterBottom>
+    <Container sx={{ p: 2, mx: 'auto' }}>
+    <Paper elevation={3} sx={{ pl: 4, pr: 4 ,pb:4,pt:1}}>
+       <Box sx={{display: 'flex', gap:2}}>
+  <Typography variant="h6" gutterBottom>
           Flight Booking Form
         </Typography>
+         {reissues && (
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  onClick={() => setOpen(true)}
+                  style={{ marginBottom: "1rem" }}
+                >
+                  View Old Query
+                </Button>
+              )}
+       </Box>
       
+      <FlightOldQueryModal
+  open={open}
+  onClose={() => setOpen(false)}
+  reissues={reissues}
+  apiUrl={apiUrl}
+/>
         <Grid container spacing={4}>
-          <Grid item xs={6}>
+          <Grid item xs={4}>
           <TextField
           disabled={isEditing || action === "reissue" || action === "cancel"}
               fullWidth
@@ -474,7 +542,7 @@ else if (action === "reissue") {
               }}
             />
           </Grid>
-          <Grid item xs={6}>
+          <Grid item xs={4}>
             <TextField
               fullWidth
               label="Name"
@@ -485,11 +553,7 @@ else if (action === "reissue") {
               onChange={(e) => setCustomerName(e.target.value)}
             />
           </Grid>
-        </Grid>
-
-        {/* Trip Type and Fare Type */}
-        <Grid container spacing={4}>
-          <Grid item xs={6} sm={6}>
+           <Grid item xs={4} sm={4}>
             <FormControl fullWidth margin="normal"
              disabled={  isEditing || action === "reissue" || action === "cancel"}
             >
@@ -505,7 +569,12 @@ else if (action === "reissue") {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6} sm={6}>
+        </Grid>
+
+        {/* Trip Type and Fare Type */}
+        <Grid container spacing={4}>
+         
+          <Grid item xs={6} sm={8}>
             <Autocomplete
               freeSolo
               fullWidth
@@ -524,8 +593,7 @@ else if (action === "reissue") {
               )}
             />
           </Grid>
-        </Grid>
-        <Grid item xs={12} sm={6}>
+          <Grid item xs={12} sm={4}>
             <FormControl fullWidth margin="normal"     disabled={  action === "cancel"} >
               <InputLabel >Booking Type</InputLabel>
               <Select
@@ -545,10 +613,12 @@ else if (action === "reissue") {
               </Select>
             </FormControl>
           </Grid>
+        </Grid>
+        
         {/* Updated City Pairs with Date Fields */}
         {cityPairs.map((pair, index) => (
           <Grid container spacing={2} key={index} sx={{ mt: index > 0 ? 2 : 0 }}>
-            <Grid item xs={tripType==='Multicity'?4:6}>
+            <Grid item xs={tripType==='Roundtrip' ? 6 : 4}>
               <Autocomplete
                 freeSolo
                 options={fromCityOptions}
@@ -573,7 +643,7 @@ else if (action === "reissue") {
                 )}
               />
             </Grid>
-            <Grid item xs={tripType==='Multicity'?4:6}>
+            <Grid item xs={tripType==='Roundtrip' ? 6 : 4}>
               <Autocomplete
                 freeSolo
                     disabled={  action === "cancel"} 
@@ -598,25 +668,38 @@ else if (action === "reissue") {
                 )}
               />
             </Grid>
-            <Grid item xs={3}>
-              {tripType==='Multicity' && 
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  label={`Departure Date ${index + 1}`}
-                  value={pair.departureDate}
-                  onChange={(newValue) => handleCityDateChange(index, newValue)}
-                  disabled={ action === "cancel"} // disable the DatePicker
-                  format="DD-MM-YYYY" // <-- this sets the format
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      margin: 'normal',
-                    },
-                  }}
-                />
-              </LocalizationProvider>
-              }
-            
+            <Grid item xs={tripType === 'Multicity' ? 3 : 4}>
+             {tripType==='Multicity' && 
+  <LocalizationProvider dateAdapter={AdapterDayjs}>
+    <DatePicker
+      label={`Departure Date ${index + 1}`}
+      value={pair.departureDate ? dayjs(pair.departureDate) : null} 
+      onChange={(newValue) => handleCityDateChange(index, newValue)}
+      disabled={action === "cancel"}
+      format="DD-MM-YYYY"
+      slotProps={{
+        textField: {
+          fullWidth: true,
+          margin: 'normal',
+        },
+      }}
+    />
+  </LocalizationProvider>
+}
+
+{tripType === 'Single' && (
+  <LocalizationProvider dateAdapter={AdapterDayjs}>
+    <DatePicker
+      label="Departure Date"
+      value={departureDate ? dayjs(departureDate) : null}
+      onChange={handleSingleDateChange}
+      format="DD-MM-YYYY"
+      disabled={action === "cancel"}
+      {...datePickerProps}
+    />
+  </LocalizationProvider>
+)}
+
             </Grid>
             {tripType === 'Multicity' && cityPairs.length > 1 && (
       <Grid item xs={1}>
@@ -649,44 +732,32 @@ else if (action === "reissue") {
 
         {/* Date Pickers for Single and Roundtrip */}
         <LocalizationProvider dateAdapter={AdapterDayjs}>
-          {tripType === 'Single' && (
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <DatePicker
-                  label="Departure Date"
-                  value={departureDate}
-                  format="DD-MM-YYYY"
-                  onChange={(newValue) => setDepartureDate(newValue)}
-                    disabled={ action === "cancel"}
-                  {...datePickerProps}
-                />
-              </Grid>
-            </Grid>
-          )}
-          {tripType === 'Roundtrip' && (
-            <Grid container spacing={2}>
-              <Grid item xs={6}>
-                <DatePicker
-                  label="Departure Date"
-                  value={departureDate}
-                     format="DD-MM-YYYY"
-                  onChange={(newValue) => setDepartureDate(newValue)}
-                    disabled={  action === "cancel"}
-                  {...datePickerProps}
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <DatePicker
-                  label="Return Date"
-                  value={returnDate}
-                     format="DD-MM-YYYY"
-                  onChange={(newValue) => setReturnDate(newValue)}
-                    disabled={  action === "cancel"}
-                  {...datePickerProps}
-                />
-              </Grid>
-            </Grid>
-          )}
+         
+      {tripType === 'Roundtrip' && (
+  <Grid container spacing={2}>
+    <Grid item xs={6}>
+      <DatePicker
+        label="Departure Date"
+        value={departureDate ? dayjs(departureDate) : null}
+        format="DD-MM-YYYY"
+        onChange={handleRoundtripDepartureChange}
+        disabled={action === "cancel"}
+        {...datePickerProps}
+      />
+    </Grid>
+    <Grid item xs={6}>
+      <DatePicker
+        label="Return Date"
+        value={returnDate ? dayjs(returnDate) : null}
+        format="DD-MM-YYYY"
+        onChange={handleRoundtripReturnChange}
+        disabled={action === "cancel"}
+        {...datePickerProps}
+      />
+    </Grid>
+  </Grid>
+)}
+
         </LocalizationProvider>
 
         {/* Passenger Info */}
