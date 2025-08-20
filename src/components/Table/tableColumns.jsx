@@ -36,7 +36,7 @@ import { updateQueryStatus } from '../../service/bookingService';
   };
   
   // Common Columns
-  export const createCommonColumns = (rows, handleAddToQuery,hasInProcessQuery,handleTrackQuery) => {
+  export const createCommonColumns = (rows, handleAddToQuery,hasInProcessQuery,handleTrackQuery,activeTab) => {
     return {
       indexColumn: {
         field: 'index',
@@ -130,26 +130,29 @@ import { updateQueryStatus } from '../../service/bookingService';
   renderCell: (params) => {
     const value = params.row.QueryType || "NewQuery";
 
-    let color = "warning";
+    let color = "success";
     if (value === "Reissue") color = "primary";
-    else if (value === "Pending") color = "warning";
+    else if (value === "Cancel") color = "warning";
     else if (value === "Completed") color = "success";
 
     return (
       <div style={{ display: "flex", gap: "8px",marginTop: '14px', alignItems: "center" }}>
-        <button
-          style={{
-            padding: "6px 12px",
-            backgroundColor: "#1976d2",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer"
-          }}
-          onClick={() => handleAddToQuery(params.row, "Pick")}
-        >
-          Add to Pick
-        </button>
+        {activeTab !== 8 && (
+  <button
+    style={{
+      padding: "6px 12px",
+      backgroundColor: "#1976d2",
+      color: "white",
+      border: "none",
+      borderRadius: "4px",
+      cursor: "pointer"
+    }}
+    onClick={() => handleAddToQuery(params.row, "Pick")}
+  >
+    Add to Pick
+  </button>
+)}
+
         <Chip label={value} color={color} size="small" />
       </div>
     );
@@ -413,7 +416,7 @@ import { updateQueryStatus } from '../../service/bookingService';
   
   // Column group generator
   export const getColumnsForSourceType = (sourceType, rows, handleAddToQuery, handleOpenDialogBox,hasInProcessQuery,usertype,activeTab,handleTrackQuery) => {
-    const common = createCommonColumns(rows, handleAddToQuery, hasInProcessQuery,handleTrackQuery);
+    const common = createCommonColumns(rows, handleAddToQuery, hasInProcessQuery,handleTrackQuery,activeTab);
     const flight = createFlightColumns(handleOpenDialogBox);
     const hotel = createHotelColumns(handleOpenDialogBox);
     const travel = createTravelPackageColumns();
@@ -458,7 +461,7 @@ import { updateQueryStatus } from '../../service/bookingService';
        
           common.indexColumn,
            ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+               ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
            ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
 
        ...((activeTab === 3) ? [common.cnfColumn] : []),  
@@ -483,7 +486,7 @@ import { updateQueryStatus } from '../../service/bookingService';
         return [
           common.indexColumn,
             ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+               ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
            ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
           ...((activeTab === 3) ? [common.cnfColumn] : []),
              ...((activeTab === 3) ? [common.pnrColumn] : []),
@@ -509,7 +512,7 @@ import { updateQueryStatus } from '../../service/bookingService';
           return [
             common.indexColumn,
               ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-            ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+               ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
             ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
      ...((activeTab === 3) ? [common.cnfColumn] : []),
         ...((activeTab === 3) ? [common.pnrColumn] : []),
@@ -542,7 +545,7 @@ import { updateQueryStatus } from '../../service/bookingService';
         return [
           common.indexColumn,
             ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+              ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
     ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
        ...((activeTab === 3) ? [common.cnfColumn] : []),
           ...((activeTab === 3) ? [common.pnrColumn] : []),
@@ -571,7 +574,7 @@ import { updateQueryStatus } from '../../service/bookingService';
         return [
           common.indexColumn,
            ...((activeTab === 0 || activeTab === 1 || activeTab === 2) && common.cancelQueryColumn ? [common.cancelQueryColumn] : []),
-          ...((activeTab === 2 && usertype === 2) ? [common.trackQueryColumn] : []),
+           ...((activeTab === 2 && usertype === 2) ||(activeTab === 3 && usertype === 2) ||(activeTab === 4 && usertype === 2) ||(activeTab === 5 && usertype === 2) ? [common.trackQueryColumn] : []),
      ...(((activeTab === 3) || (activeTab === 2 && usertype === 3)) ? [] : [common.addToQueryColumn]),
           ...((activeTab === 3) ? [common.cnfColumn] : []),
              ...((activeTab === 3) ? [common.pnrColumn] : []),

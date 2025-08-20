@@ -80,6 +80,11 @@ const AppRoutes = () => {
         </Route>
       </Route>
 
+           <Route path="flightedit" element={<FlightBookingForm />} />
+          <Route path="hotel" element={<HotelBooking />} />
+          <Route path="hotel2edit" element={<Hotel />} />
+          <Route path="traveledit" element={<TravelPackage />} />
+          <Route path="visaedit" element={<VisaPocess />} />
       {/* Fallback Route */}
       <Route path="*" element={<NotFound />} />
     </Routes>

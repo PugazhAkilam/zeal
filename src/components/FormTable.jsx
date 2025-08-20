@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 const FormTable = () => {
   const [activeTab, setActiveTab] = useState(0); // 0 for All Bookings, 1 for My Bookings
-  const [bookingType, setBookingType] = useState('all');
+  const [bookingType, setBookingType] = useState('flight');
   const [queryByUserCode, setQueryByUserCode] = useState('');
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);

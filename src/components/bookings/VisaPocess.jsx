@@ -107,7 +107,8 @@ console.log(reissues,"reissues");
   useEffect(() => {
     if (location.state && location.state.bookingData && location.state.isEditing) {
       const bookingData = location.state.bookingData;
-  
+   console.log("location.state");
+   
       setIsEditing(true);
       setBookingId(bookingData.BookingId || bookingData.visa_id);
        
@@ -207,14 +208,23 @@ console.log(reissues,"reissues");
 
       // If user confirms, proceed with cancellation
       if (result.isConfirmed) {
-        response = await axios.put(`${apiUrl}/status/bookingcancel/${bookingId}`, {
-          bookingStatus: "BookingCancelled",
-          table: "VisaProcess",
-          remarks: formData.remarks,
-        },{
-          withCredentials: true
-        });
-        
+        // response = await axios.put(`${apiUrl}/status/bookingcancel/${bookingId}`, {
+        //   bookingStatus: "BookingCancelled",
+        //   table: "VisaProcess",
+        //   remarks: formData.remarks,
+        // },{
+        //   withCredentials: true
+        // });
+         const data = {
+      ...formData,           // existing formData properties
+      isreissues: 1,  
+        action:"cancel",        // add isreissues = 1
+      reissuesquery:bookingId// or provide your reissuesquery value here
+    };
+  
+    response = await axios.post(`${apiUrl}/visa/bookings`, data, {
+      withCredentials: true,
+    });
         toast.success("Booking cancelled successfully!");
         const returnPath = sessionStorage.getItem('returnToLocation') || '/';
         navigate(returnPath);

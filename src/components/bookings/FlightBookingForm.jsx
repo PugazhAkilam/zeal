@@ -33,9 +33,11 @@ const FlightBookingForm = () => {
   // Add these at the top of the component
   const location = useLocation();
   const navigate = useNavigate();
-  const { bookingData, isEditing,action } = location.state || { bookingData: null, isEditing: false,action:"pick" };
+  const { bookingData,action:Actions} = location.state || { bookingData: null,action:"pick" };
       
-  console.log(action,"action");
+//  console.log("isediting",isEditing);
+  
+//  console.log(action,"action");
   
      console.log("bookingData",bookingData);
     
@@ -46,7 +48,7 @@ const FlightBookingForm = () => {
   };
 
 
-  
+   const[action,setAction]=useState("pick");
   // Modify your state initializations to use the passed data if available
   const [tripType, setTripType] = useState(bookingData?.tripType || 'Single');
   // Change from string to array
@@ -55,7 +57,7 @@ const FlightBookingForm = () => {
   const [returnDate, setReturnDate] = useState(convertToDate(bookingData?.returnDate));
  const  [pnrCode,setPNRCode]=useState(bookingData?.pnrCode||'');
   // Add this with your other useState declarations (around line 40-45)
- 
+  const[isEditing,setIsEditing]=useState( false);
   const [adults, setAdults] = useState(bookingData?.adults || 1);
   const [bookingType, setBookingType] = useState('Domestic');
   const [children, setChildren] = useState(bookingData?.children || 0);
@@ -118,6 +120,8 @@ setFareType(fetchedBooking.fareType ?
             setBookingStatus(fetchedBooking.bookingStatus);
             setPNRCode(fetchedBooking.cnfCode || '');
             setReissues(fetchedBooking.reissues || '');
+            setIsEditing(true); // Set editing mode if we fetched a booking
+            setAction(Actions || 'pick'); // Set action based on passed prop
             // Handle city pairs if available
             if (fetchedBooking.CityNames) {
               try {
@@ -139,7 +143,7 @@ setFareType(fetchedBooking.fareType ?
               }
             }
             
-            toast.success('Booking data loaded successfully');
+          //  toast.success('Booking data loaded successfully');
           }
         } catch (error) {
           console.error('Error fetching booking by ID:', error);
@@ -149,7 +153,8 @@ setFareType(fetchedBooking.fareType ?
     };
     
     fetchBookingById();
-  }, [bookingData?.BookingId, bookingData?.id, apiUrl]);
+  }, [bookingData?.BookingId, bookingData?.id, apiUrl,location]);
+console.log("isediting",isEditing);
 
   // Updated addCityPair function to include departureDate
   const addCityPair = () => {
@@ -336,14 +341,23 @@ const handleCityDateChange = (index, newDate) => {
   // Only proceed if user confirmed
   if (result.isConfirmed) {
     try {
-      await axios.put(`${apiUrl}/status/bookingcancel/${bookingData.BookingId||bookingData.id}`, {
-        bookingStatus: "BookingCancelled",
-        table: "FlightBookings",
-        remarks: formData.remarks,
-      },{
-        withCredentials: true
-      });
-      
+      // await axios.put(`${apiUrl}/status/bookingcancel/${bookingData.BookingId||bookingData.id}`, {
+      //   bookingStatus: "BookingCancelled",
+      //   table: "FlightBookings",
+      //   remarks: formData.remarks,
+      // },{
+      //   withCredentials: true
+      // });
+       const data = {
+    ...formData,           // existing formData properties
+    isreissues: 1,
+    action:"cancel",      // add isreissues = 1
+    reissuesquery:bookingData.BookingId  || bookingData.id// or provide your reissuesquery value here
+  };
+
+  response = await axios.post(`${apiUrl}/flight/bookings`, data, {
+    withCredentials: true,
+  });
       toast.success("Booking cancelled successfully!");
       const returnPath = sessionStorage.getItem('returnToLocation') || '/';
       navigate(returnPath);
@@ -555,7 +569,7 @@ const handleRoundtripReturnChange = (newDate) => {
           </Grid>
            <Grid item xs={4} sm={4}>
             <FormControl fullWidth margin="normal"
-             disabled={  isEditing || action === "reissue" || action === "cancel"}
+             disabled={  action === "cancel"}
             >
               <InputLabel>Trip Type</InputLabel>
               <Select

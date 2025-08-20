@@ -25,7 +25,7 @@ import { useNavigate } from 'react-router-dom';
 
 const FormTable2 = () => {
   const [activeTab, setActiveTab] = useState(3); // 0 for All Bookings, 1 for My Bookings
-  const [bookingType, setBookingType] = useState('all');
+  const [bookingType, setBookingType] = useState('flight');
   const [queryByUserCode, setQueryByUserCode] = useState('');
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
@@ -275,7 +275,7 @@ const navigate = useNavigate();
           <Tab label="Complted Bookings" value={3} />
               <Tab label="Re-Created Bookings" value={7} />
                  <Tab label="Issued Bookigs" value={8} />
-          <Tab label="Cancelled Bookings" value={4} />
+          {/* <Tab label="Cancelled Bookings" value={4} /> */}
            
                    
           {/* <Tab label="Cancelled Query" value={5} /> */}

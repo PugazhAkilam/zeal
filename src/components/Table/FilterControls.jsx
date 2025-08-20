@@ -24,7 +24,7 @@ const FilterControls = ({
       <ToggleButtonGroup
         value={bookingType}
         exclusive
-        onChange={(e, newValue) => setBookingType(newValue || 'all')}
+        onChange={(e, newValue) => setBookingType(newValue || 'flight')}
         aria-label="booking type"
       >
         <ToggleButton value="all">All</ToggleButton>
